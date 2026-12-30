@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '0adf4cd576';
+const VERSION = 'c746768583';
 const FICHIERS = [
   "./",
   "ancienne/css/app.css",
@@ -39,11 +39,15 @@ const FICHIERS = [
   "icones/icone-192.png",
   "icones/icone-512.png",
   "icones/repos.jpg",
+  "js/ajustements.js",
   "js/appareil.js",
   "js/coach/accueil.js",
   "js/coach/app.js",
   "js/coach/base.js",
+  "js/coach/bilan.js",
   "js/coach/chrono.js",
+  "js/coach/corps.js",
+  "js/coach/echauffement.js",
   "js/coach/encours.js",
   "js/coach/fiches.js",
   "js/coach/medias.js",
@@ -58,22 +62,64 @@ const FICHIERS = [
   "js/data/plats.js",
   "js/data/programme.js",
   "js/data/recettes.js",
+  "js/data/regles.js",
   "js/data/technique.js",
   "js/data/videos.js",
   "js/dessin.js",
+  "js/logique/bilan.js",
   "js/logique/calories.js",
+  "js/logique/coach.js",
+  "js/logique/conseil.js",
   "js/logique/dates.js",
+  "js/logique/echauffement.js",
   "js/logique/minuteur.js",
   "js/logique/nombres.js",
+  "js/logique/photosCorps.js",
   "js/logique/programme.js",
   "js/logique/progression.js",
   "js/logique/sauvegarde.js",
   "js/logique/semaine.js",
   "js/logique/suivi.js",
   "js/modele.js",
+  "js/photosCorps.js",
   "js/stockage.js",
   "manifest.webmanifest",
-  "polices/archivo.woff2"
+  "polices/archivo.woff2",
+  "precedente/css/coach.css",
+  "precedente/index.html",
+  "precedente/js/appareil.js",
+  "precedente/js/coach/accueil.js",
+  "precedente/js/coach/app.js",
+  "precedente/js/coach/base.js",
+  "precedente/js/coach/chrono.js",
+  "precedente/js/coach/encours.js",
+  "precedente/js/coach/fiches.js",
+  "precedente/js/coach/medias.js",
+  "precedente/js/coach/progres.js",
+  "precedente/js/coach/repas.js",
+  "precedente/js/coach/seance.js",
+  "precedente/js/data/aliments.js",
+  "precedente/js/data/ancien.js",
+  "precedente/js/data/credits.js",
+  "precedente/js/data/fiches.js",
+  "precedente/js/data/photos.js",
+  "precedente/js/data/plats.js",
+  "precedente/js/data/programme.js",
+  "precedente/js/data/recettes.js",
+  "precedente/js/data/technique.js",
+  "precedente/js/data/videos.js",
+  "precedente/js/dessin.js",
+  "precedente/js/logique/calories.js",
+  "precedente/js/logique/dates.js",
+  "precedente/js/logique/minuteur.js",
+  "precedente/js/logique/nombres.js",
+  "precedente/js/logique/programme.js",
+  "precedente/js/logique/progression.js",
+  "precedente/js/logique/sauvegarde.js",
+  "precedente/js/logique/semaine.js",
+  "precedente/js/logique/suivi.js",
+  "precedente/js/modele.js",
+  "precedente/js/stockage.js"
 ];
 const CACHE = 'coach-app-' + VERSION;
 const VIDEOS = 'coach-videos', PHOTOS = 'coach-photos'; // remplis par le bouton de téléchargement, gardés d'une version à l'autre
@@ -110,7 +156,7 @@ self.addEventListener('fetch', e => {
       return !v ? fetch(e.request) : d ? morceau(v, d) : v;
     }
     const c = await caches.open(CACHE);
-    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : './', { ignoreSearch: true });
+    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : u.pathname.includes('/precedente/') ? 'precedente/index.html' : './', { ignoreSearch: true });
     return r || fetch(e.request);
   })());
 });

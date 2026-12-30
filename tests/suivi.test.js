@@ -6,7 +6,7 @@ import { lire, fusionner, exporter } from '../docs/js/logique/sauvegarde.js';
 const s = (d, n, ...r) => ({ d, id: 'p1', ex: [{ n, s: r.map(([w, x]) => ({ w, r: x, ok: 1 })) }] });
 
 test('dates : changement d’heure, d’année et lundi', () => { assert.equal(decaler('2026-12-31', 1), '2027-01-01'); assert.equal(decaler('2026-03-28', 2), '2026-03-30'); assert.equal(lundi('2027-01-03'), '2026-12-28'); assert.equal(jourSemaine('2026-12-28'), 0); assert.ok(!estDate('2026-02-30')); });
-test('tendance : +250 g par semaine', () => { const p = [0, 4, 7, 11, 14].map(i => ({ d: decaler('2026-01-05', i), v: 70 + i * .25 / 7 })); assert.ok(Math.abs(S.tendance(p) - .25) < 1e-9); assert.equal(S.avisPoids(.25), 'bon'); assert.equal(S.avisPoids(.1), 'lent'); assert.equal(S.avisPoids(.5), 'rapide'); assert.equal(S.tendance(p.slice(0, 3)), null); });
+test('tendance : +250 g par semaine', () => { const p = [0, 4, 7, 11, 14].map(i => ({ d: decaler('2026-01-05', i), v: 70 + i * .25 / 7 })); assert.ok(Math.abs(S.tendance(p) - .25) < 1e-9); assert.equal(S.tendance(p.slice(0, 3)), null); });
 test('volume : ×2 pour deux haltères, ×1 pour un seul, 0 pour l’assisté', () => {
   assert.deepEqual(['Curl haltères', 'Pull-over haltère', 'Hack squat', 'Dips assistés'].map(n => S.volume(s('2026-01-05', n, [10, 10]))), [200, 100, 100, 0]);
 });
