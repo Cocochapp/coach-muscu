@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '04a2877d74';
+const VERSION = 'd6215f95fa';
 const FICHIERS = [
   "./",
   "ancienne/css/app.css",

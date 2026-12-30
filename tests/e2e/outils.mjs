@@ -25,7 +25,7 @@ export async function telephone({ moteur = process.env.MOTEUR || 'edge', install
   if (installe) await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   const page = await ctx.newPage(), erreurs = [];
   page.setDefaultTimeout(25000);
-  const clic = page.click.bind(page); page.click = async (...a) => { await clic(...a); await page.waitForTimeout(120); }; // laisse l'écriture se finir
+  const clic = page.click.bind(page); page.click = async (...a) => { await clic(...a).catch(async e => { e.message += '\nÉcran : ' + await page.evaluate(() => location.hash + ' ' + document.body.innerText.slice(0, 300)).catch(x => x.message) + '\nErreurs : ' + erreurs.join(' | '); throw e; }); await page.waitForTimeout(120); }; // laisse l'écriture se finir
   page.on('pageerror', e => erreurs.push(e.message)); page.on('console', m => m.type() === 'error' && erreurs.push(m.text()));
   const photo = (n, tout) => page.screenshot({ path: path.join(captures, n + '.png'), fullPage: !!tout, animations: 'disabled' });
   /** Ce qui sort de l'écran, hors bandes qui défilent. */

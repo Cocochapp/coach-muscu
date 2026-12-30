@@ -144,6 +144,22 @@ export const VIDEOS = {
     "v": "025a873c",
     "o": 184991
   },
+  "extension_triceps_corde-profil.jpg": {
+    "v": "54571238",
+    "o": 26130
+  },
+  "extension_triceps_corde-profil.mp4": {
+    "v": "e6d2db32",
+    "o": 157632
+  },
+  "extension_triceps_corde-trois-quarts.jpg": {
+    "v": "d1492945",
+    "o": 31256
+  },
+  "extension_triceps_corde-trois-quarts.mp4": {
+    "v": "80886201",
+    "o": 199054
+  },
   "extension_triceps_dessus-profil.jpg": {
     "v": "2d3d34f2",
     "o": 26377
@@ -159,6 +175,22 @@ export const VIDEOS = {
   "extension_triceps_dessus-trois-quarts.mp4": {
     "v": "59efcd7b",
     "o": 180266
+  },
+  "face_pull-dos.jpg": {
+    "v": "5e5db981",
+    "o": 32649
+  },
+  "face_pull-dos.mp4": {
+    "v": "43257bca",
+    "o": 216340
+  },
+  "face_pull-profil.jpg": {
+    "v": "aa4671e0",
+    "o": 29635
+  },
+  "face_pull-profil.mp4": {
+    "v": "66b62742",
+    "o": 199114
   },
   "hack_squat-profil.jpg": {
     "v": "94de7068",
@@ -176,6 +208,22 @@ export const VIDEOS = {
     "v": "f6fa417e",
     "o": 237021
   },
+  "leg_curl_assis-profil.jpg": {
+    "v": "4556c8c2",
+    "o": 26043
+  },
+  "leg_curl_assis-profil.mp4": {
+    "v": "58580ccb",
+    "o": 140893
+  },
+  "leg_curl_assis-trois-quarts.jpg": {
+    "v": "40d3418c",
+    "o": 27382
+  },
+  "leg_curl_assis-trois-quarts.mp4": {
+    "v": "1fd59b1a",
+    "o": 172221
+  },
   "leg_extension-profil.jpg": {
     "v": "dbfb83ba",
     "o": 27553
@@ -191,6 +239,38 @@ export const VIDEOS = {
   "leg_extension-trois-quarts.mp4": {
     "v": "4f3f2bbb",
     "o": 255717
+  },
+  "mollets_debout-dos.jpg": {
+    "v": "33f96e40",
+    "o": 28924
+  },
+  "mollets_debout-dos.mp4": {
+    "v": "c0883de5",
+    "o": 182621
+  },
+  "mollets_debout-profil.jpg": {
+    "v": "54569fcf",
+    "o": 24144
+  },
+  "mollets_debout-profil.mp4": {
+    "v": "71bc3952",
+    "o": 126149
+  },
+  "pullover_poulie_haute-profil.jpg": {
+    "v": "f47da37f",
+    "o": 27806
+  },
+  "pullover_poulie_haute-profil.mp4": {
+    "v": "219f4185",
+    "o": 192744
+  },
+  "pullover_poulie_haute-trois-quarts.jpg": {
+    "v": "a9339476",
+    "o": 32096
+  },
+  "pullover_poulie_haute-trois-quarts.mp4": {
+    "v": "4616f7fd",
+    "o": 229037
   },
   "releve_genoux_suspendu-profil.jpg": {
     "v": "ed44d5d0",
@@ -208,6 +288,22 @@ export const VIDEOS = {
     "v": "faca3176",
     "o": 195246
   },
+  "reverse_pec_deck-dos.jpg": {
+    "v": "8fc3d46c",
+    "o": 27563
+  },
+  "reverse_pec_deck-dos.mp4": {
+    "v": "9219d326",
+    "o": 170696
+  },
+  "reverse_pec_deck-trois-quarts.jpg": {
+    "v": "95650912",
+    "o": 30769
+  },
+  "reverse_pec_deck-trois-quarts.mp4": {
+    "v": "e2470891",
+    "o": 240475
+  },
   "rowing_appui_poitrine-dos.jpg": {
     "v": "3c5252c8",
     "o": 30646
@@ -224,6 +320,38 @@ export const VIDEOS = {
     "v": "88561394",
     "o": 193331
   },
+  "rowing_assis_poulie-profil.jpg": {
+    "v": "418690dc",
+    "o": 26675
+  },
+  "rowing_assis_poulie-profil.mp4": {
+    "v": "1e5e7e05",
+    "o": 161776
+  },
+  "rowing_assis_poulie-trois-quarts.jpg": {
+    "v": "5888bf14",
+    "o": 29746
+  },
+  "rowing_assis_poulie-trois-quarts.mp4": {
+    "v": "6e609b6d",
+    "o": 205539
+  },
+  "souleve_terre_roumain-profil.jpg": {
+    "v": "244ba589",
+    "o": 19655
+  },
+  "souleve_terre_roumain-profil.mp4": {
+    "v": "23f5749c",
+    "o": 161675
+  },
+  "souleve_terre_roumain-trois-quarts.jpg": {
+    "v": "53eb9e3f",
+    "o": 24704
+  },
+  "souleve_terre_roumain-trois-quarts.mp4": {
+    "v": "3ae23a26",
+    "o": 207095
+  },
   "tirage_vertical_neutre-dos.jpg": {
     "v": "efecbf5f",
     "o": 24547
@@ -239,5 +367,21 @@ export const VIDEOS = {
   "tirage_vertical_neutre-trois-quarts.mp4": {
     "v": "7411efd6",
     "o": 253615
+  },
+  "tractions_assistees-dos.jpg": {
+    "v": "f75c7ebd",
+    "o": 29830
+  },
+  "tractions_assistees-dos.mp4": {
+    "v": "92e60ead",
+    "o": 203150
+  },
+  "tractions_assistees-trois-quarts.jpg": {
+    "v": "9c0a5aa7",
+    "o": 30737
+  },
+  "tractions_assistees-trois-quarts.mp4": {
+    "v": "bfb52f60",
+    "o": 229443
   }
 };
