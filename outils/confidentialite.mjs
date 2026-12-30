@@ -8,6 +8,6 @@ for (const interdit of ['coach-muscu-base.html', '.prive-termes.txt']) if (fichi
 const chercher = (ou, txt) => { for (const [nom, re] of termes) for (const m of txt.matchAll(re)) { n++; console.log(`TROUVÉ ${nom} | ${ou} | …${txt.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ')}…`); } };
 for (const f of fichiers) chercher(f, f + '\n' + fs.readFileSync(f, /\.(png|woff2|mp4|jpg)$/.test(f) ? 'latin1' : 'utf8'));
 let commits = 0; try { commits = +git('rev-list', '--all', '--count'); } catch { /* aucun commit */ }
-if (commits) { chercher('historique', git('log', '--all', '-p', '--no-color', '--format=%an %ae %cn %ce %B')); if (git('log', '--all', '--name-only', '--format=').includes('coach-muscu-base.html')) { n++; console.log('INTERDIT ancienne version dans l’historique'); } console.log('Auteurs :', [...new Set(git('log', '--all', '--format=%an <%ae> / %cn <%ce>').trim().split('\n'))].join(' ; ')); }
+if (commits) { chercher('historique', git('log', '--all', '-p', '--no-color', '--format=%an %ae %cn %ce %B').replace(/^@@ -[\d,]+ \+[\d,]+ @@/gm, '@@')); if (git('log', '--all', '--name-only', '--format=').includes('coach-muscu-base.html')) { n++; console.log('INTERDIT ancienne version dans l’historique'); } console.log('Auteurs :', [...new Set(git('log', '--all', '--format=%an <%ae> / %cn <%ce>').trim().split('\n'))].join(' ; ')); }
 console.log(`${fichiers.length} fichiers et ${commits} commits contrôlés, ${termes.length} termes : ${termes.map(t => t[0]).join(', ')}. ${n ? n + ' PROBLÈME(S)' : 'Rien trouvé.'}`);
 process.exit(n ? 1 : 0);
