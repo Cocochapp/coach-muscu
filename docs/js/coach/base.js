@@ -14,8 +14,8 @@ export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 export const lien = (v, a) => `#${v}/${encodeURIComponent(a)}`;
 export const gros = v => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, ' ');
 export const kilos = v => fr(v);
-/** Espaces insécables : un « ? » ou une unité ne passe jamais seul à la ligne. */
-export const typo = h => h.replace(/ ([?!:;»%])(?=[\s<"&]|$)/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (kg|g|ml|min|reps|kcal|s|séries?|sur \d+)(?=[\s<.,)&]|$)/g, '$1\u00a0$2');
+/** « 26 déc. » en fin de phrase ne prend pas un deuxième point. Espaces insécables : un « ? » ou une unité ne passe jamais seul à la ligne. */
+export const typo = h => h.replace(/(\p{L}\.)\.(?!\.)/gu, '$1').replace(/ ([?!:;»%])(?=[\s<"&]|$)/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (kg|g|ml|min|reps|kcal|s|séries?|sur \d+)(?=[\s<.,)&]|$)/g, '$1\u00a0$2');
 export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 export const dire = t => { $('#dit').textContent = ''; $('#dit').textContent = t; };
 export const COULEURS = { p: '#ff9a2e', u: '#5b8cff', l: '#d8ec4a' }, REPOS = '#f4f3ef';

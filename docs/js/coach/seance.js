@@ -1,6 +1,6 @@
 // Aujourd'hui, la série, toute la séance, le bilan, et la récompense.
 import { SEANCES, parHaltere } from '../data/programme.js';
-import { consigneSemaine, estAssiste, estPoidsDuCorps } from '../logique/progression.js';
+import { consigneSemaine, estAssiste, estPoidsDuCorps, unite, phrase } from '../logique/progression.js';
 import { faites, volume, totalSeries, recordsBattus } from '../logique/suivi.js';
 import { iso, decaler, lundi, dateCourte, jourMois, jourSemaine, JOURS_LONGS } from '../logique/dates.js';
 import { lireNombre } from '../logique/nombres.js';
@@ -14,7 +14,7 @@ import * as E from './encours.js';
 import * as C from './chrono.js';
 import { photo, prochainRepas } from './repas.js';
 import { enPause } from './echauffement.js';
-import { attendu, pret } from '../ajustements.js';
+import { attendu, pret, motif } from '../ajustements.js';
 import { photosAttendues } from './corps.js';
 import { app, $, calme, SOUPLE, esc, lien, gros, kilos, pluriel, couleur, nom, nombre, rouler, mannequin, demander, annoncer, etiquette, tete, repos, RACINE, dire } from './base.js';
 
@@ -59,10 +59,11 @@ function suiteRepas() {
   const r = prochainRepas(); if (!r) return '<a class="suite" href="#repas"><b>Tous tes repas sont mangés</b><span>Voir ceux de demain</span></a>';
   return `<a class="suite" href="#repas/${r.jour}_${r.m}">${photo(r.plat)}<b>${esc(r.plat.nom)}</b><span>${majuscule(MOMENTS[r.m].toLowerCase())}, prêt en ${r.plat.minutes} min</span></a>`;
 }
+const kiloCourt = (n, w) => `${kilos(w)} kg${estAssiste(n) ? ' d’aide' : parHaltere(n) ? '<i> par haltère</i>' : ''}`;
 /** Charge prévue : ce qui est déjà fait, sinon le conseil du jour. */
 function prevu(d, i) {
   const x = d.s.ex[i], p = M.prescrit(d.s, i), f = faites(x), c = f.length ? null : M.conseil(d.cle, d.s, i), n = M.nbPrevues(d.s, i), pdc = estPoidsDuCorps(x.n);
-  const kg = pdc ? 'Sans poids' : f.length ? `${kilos(f.at(-1).w)} kg` : c.charge == null ? 'À choisir' : `${kilos(c.charge)} kg${estAssiste(x.n) ? ' d’aide' : ''}`;
+  const kg = pdc ? 'Sans poids' : f.length ? kiloCourt(x.n, f.at(-1).w) : c.charge == null ? 'À choisir' : kiloCourt(x.n, c.charge);
   return `<b>${kg}</b><small>${f.length && !M.complet(d.s, i) ? `${f.length} sur ${n} faites` : f.length ? 'Fait' : `${c.mot && c.mot !== 'Garde' ? c.mot + ' · ' : ''}${n} × ${p.min}-${p.max}`}</small>`;
 }
 const exercices = d => `<ol class="liste">${d.s.ex.map((x, i) => `<li><a href="${lien('fiche', x.n)}"><span>${nom(x.n)}</span><span>${prevu(d, i)}</span></a></li>`).join('')}</ol>`;
@@ -93,24 +94,25 @@ const puce = (e, k, N) => {
   const x = e.s.ex[e.i], y = x.s[k], pdc = estPoidsDuCorps(x.n);
   return `<button ${y?.ok ? `data-a="corriger" data-j="${k}"` : 'disabled'} class="${y?.ok ? 'ok' : ''}" ${k === e.j ? 'aria-current="step"' : ''} aria-label="Série ${k + 1}${y?.ok ? `, ${valeur(x.n, y)}, corriger` : k < N ? ', à faire' : ''}">${y?.ok ? (pdc ? `${y.r} reps` : `${kilos(y.w)} × ${y.r}`) : `Série ${k + 1}`}</button>`;
 };
-export const uniteKg = n => estAssiste(n) ? 'kg d’aide' : parHaltere(n) ? 'kg par haltère' : 'kg';
 const boutonValeur = (quoi, v, unite) => { const t = v == null ? '–' : kilos(v); return `<button class="valeur" data-a="taper" data-c="${quoi}" aria-label="${t} ${unite}, toucher pour écrire">${nombre(t, quoi)}<small>${unite}</small></button>`; };
 function reglage(quoi, v, unite, moins, plus) {
   return `<div class="regle"><button class="rond" data-pas="${quoi},-1" aria-label="${moins}">−</button>${boutonValeur(quoi, v, unite)}<button class="rond" data-pas="${quoi},1" aria-label="${plus}">+</button></div>`;
 }
 const quand = (le, d) => !le ? 'Dernière fois' : lundi(le) === decaler(lundi(d), -7) ? 'Semaine dernière' : `Le ${jourMois(le)}`;
+/** Le mot et sa raison, jamais l'un sans l'autre. */
+export const raisonMot = (c, classe = 'avant') => `<p class="${classe}">${phrase(c).replace(/^(Monte|Garde|Allège)/, '<em class="mot">$1</em>')}</p>`;
 /** Tout ce qui est sous le mannequin : c'est la seule partie redessinée d'une série à l'autre. */
 export function bas(e, passee) {
   const { s, i, j, corrige } = e, x = s.ex[i], n = x.n, p = M.prescrit(s, i), N = M.nbPrevues(s, i), v = E.saisie(e), c = v.conseil, pdc = estPoidsDuCorps(n), tout = E.toutFait(s) && j >= N && !x.b;
-  const premiere = !c.derniere && !faites(x).length;
+  const premiere = !c.derniere && !faites(x).length, debut = j === 0 && !corrige, pourquoi = debut && !passee ? motif(s.id, n, s.d) : '';
   const avant = c.derniere && E.serieTexte(n, c.derniere, kilos);
   const nb = Math.max(N, x.s.length, j + 1);
   return `<div class="info"><h1>${nom(n)}</h1><p class="ou">${corrige ? `Tu corriges la série ${j + 1}` : majuscule(E.titreSerie(e))} · objectif ${plage(p)} reps</p>
-    ${passee ? `<p>Séance du ${dateCourte(s.d)}, sans chrono</p>` : `<p>${j === 0 && !corrige && !premiere ? c.raison : E.EFFORT(s.wk, j >= N - 1)}</p>`}
-    ${premiere ? `<p class="avant">${pdc ? c.raison : 'Choisis une charge facile, avec 4 à 5 reps en réserve'}</p>` : avant ? `<p class="avant">${quand(c.le, s.d)} : <b>${avant}</b></p><p class="avant">${s.d === iso() ? 'Aujourd’hui' : 'Prévu'} : ${pdc ? '' : `<b>${kilos(c.charge)} kg${estAssiste(n) ? ' d’aide' : ''}</b>, `}vise <b>${c.cibles.join(', ')}</b>${c.mot ? ` <em class="mot">${c.mot}</em>` : ''}</p>` : ''}</div>
+    ${passee ? `<p>Séance du ${dateCourte(s.d)}, sans chrono</p>` : debut && !premiere ? '' : `<p>${E.EFFORT(s.wk, j >= N - 1)}</p>`}
+    ${pourquoi ? `<p class="avant">${esc(pourquoi)}</p>` : ''}    ${premiere ? `<p class="avant">${pdc ? c.raison : 'Choisis une charge facile, avec 4 à 5 reps en réserve'}</p>` : avant ? `<p class="avant">${quand(c.le, s.d)} : <b>${avant}</b></p><p class="avant">${s.d === iso() ? 'Aujourd’hui' : 'Prévu'} : ${pdc ? '' : `<b>${kilos(c.charge)} ${unite(n)}</b>, `}vise <b>${c.cibles.join(', ')}</b></p>${debut || c.mot !== 'Garde' ? raisonMot(c) : ''}` : ''}</div>
     <div class="series">${Array.from({ length: nb }, (_, k) => puce(e, k, N)).join('')}</div>
     <p class="aide">Corrige avec ce que tu as vraiment fait</p>
-    ${pdc ? '' : reglage('w', v.w, uniteKg(n), 'Moins lourd', 'Plus lourd')}${reglage('r', v.r, 'reps', 'Une répétition de moins', 'Une répétition de plus')}
+    ${pdc ? '' : reglage('w', v.w, unite(n), 'Moins lourd', 'Plus lourd')}${reglage('r', v.r, 'reps', 'Une répétition de moins', 'Une répétition de plus')}
     ${tout ? `<button class="fort" data-a="${passee ? 'fermer-correction' : 'finir'}">${passee ? 'Terminé' : 'Terminer la séance'}</button>` : `<button class="fort" data-a="fait">${corrige ? 'Enregistrer la correction' : j >= N ? 'Valider une série en plus' : 'Série terminée'}</button>`}
     <div class="gestes">${corrige ? etiquette('Effacer cette série', 'effacer-serie') + etiquette('Ne rien changer', 'sans-corriger') : `${tout ? etiquette('Une série en plus', 'fait') : ''}${propose(n) ? `<a class="lien" href="${lien('fiche', n)}">Voir la fiche</a>` : ''}${faites(x).length || n === x.p.nom && !x.p.alternative ? '' : etiquette(n === x.p.nom ? 'Machine prise' : 'Reprendre l’exercice prévu', 'machine')}`}</div>`;
 }
@@ -137,7 +139,7 @@ export function feter(s, r) {
   const d = document.createElement('div'), x = s.ex[r.exercice], n = etats(s, -1).filter(z => z === 'fait').length; d.className = 'fete';
   const pdc = estPoidsDuCorps(x.n), chiffre = y => pdc ? String(y.r) : kilos(y.w), meme = r.record && !pdc && r.record.nouveau.w === r.record.ancien.w;
   const de = r.record && (meme ? String(r.record.ancien.r) : chiffre(r.record.ancien)), a = r.record && (meme ? String(r.record.nouveau.r) : chiffre(r.record.nouveau));
-  d.innerHTML = `${r.plein ? barre(etats(s, -1), r.exercice) : ''}<h2>${r.record ? 'Record' : 'Exercice terminé'}</h2>${r.record ? `<div class="battu">${nombre(de)}<small>${pdc || meme ? 'reps' : estAssiste(x.n) ? 'kg d’aide' : 'kg'}</small></div>` : ''}<p>${esc(x.n)}</p>${r.plein ? `<p class="gris">${n} sur ${s.ex.length} exercices</p>` : ''}`;
+  d.innerHTML = `${r.plein ? barre(etats(s, -1), r.exercice) : ''}<h2>${r.record ? 'Record' : 'Exercice terminé'}</h2>${r.record ? `<div class="battu">${nombre(de)}<small>${pdc || meme ? 'reps' : unite(x.n)}</small></div>` : ''}<p>${esc(x.n)}</p>${r.plein ? `<p class="gris">${n} sur ${s.ex.length} exercices</p>` : ''}`;
   document.body.append(d); dire(r.record ? `Record battu, ${valeur(x.n, r.record.nouveau)}` : 'Exercice terminé');
   if (!calme()) {
     d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
@@ -156,7 +158,7 @@ export function seance(cle) {
   const { s } = e, p = !!cle;
   return `<section class="page">${tete(p ? SEANCES[s.id].nom : 'Toute la séance', p ? `${majuscule(dateCourte(s.d))}, ${pluriel(totalSeries(s), 'série')}` : `${s.ex.filter((_, k) => M.complet(s, k)).length} sur ${s.ex.length} exercices, semaine ${s.wk}`)}
     ${barre(etats(s, p ? -1 : e.i))}
-    <ol class="toute">${s.ex.map((x, i) => { const N = M.nbPrevues(s, i), f = faites(x).length, c = M.prescrit(s, i); return `<li class="${M.complet(s, i) ? 'fait' : ''}"><button class="nomex" data-a="viser" data-i="${i}" ${!p && i === e.i ? 'aria-current="step"' : ''}><b>${nom(x.n)}</b><span>${M.complet(s, i) ? 'Fait' : f ? `${f} sur ${N} séries` : `${N} × ${c.min}-${c.max}, repos ${repos(c.repos)}`}</span></button>
+    <ol class="toute">${s.ex.map((x, i) => { const N = M.nbPrevues(s, i), f = faites(x).length, c = M.prescrit(s, i); return `<li class="${M.complet(s, i) ? 'fait' : ''}"><button class="nomex" data-a="viser" data-i="${i}" ${!p && i === e.i ? 'aria-current="step"' : ''}><b>${nom(x.n)}</b><span>${M.complet(s, i) ? 'Fait' : f ? `${f} sur ${N} séries` : `${N} × ${c.min}-${c.max}, repos ${repos(c.repos)}`}${f && parHaltere(x.n) ? ', kg par haltère' : ''}</span></button>
       ${etat.ordre && !p ? `<div class="gestes">${etiquette('Monter', 'ordre', `data-i="${i}" data-s="-1" ${i ? '' : 'disabled'}`)}${etiquette('Descendre', 'ordre', `data-i="${i}" data-s="1" ${i < s.ex.length - 1 ? '' : 'disabled'}`)}</div>` : f ? `<div class="series">${x.s.map((y, j) => y?.ok ? `<button class="ok" data-a="viser" data-i="${i}" data-j="${j}" aria-label="Corriger la série ${j + 1}">${estPoidsDuCorps(x.n) ? `${y.r} reps` : `${kilos(y.w)} × ${y.r}`}</button>` : '').join('')}</div>` : ''}</li>`; }).join('')}</ol>
     <p class="gris">Touche un exercice pour y aller, une série pour la corriger.</p>
     ${p ? `<div class="gestes">${etiquette('Supprimer cette séance', 'supprimer-seance', `data-k="${cle}"`)}</div>` : `<div class="gestes">${etiquette(etat.ordre ? 'Ordre terminé' : 'Changer l’ordre', 'mode-ordre')}<a class="lien" href="#paliers">Régler les paliers</a></div><button class="fort" data-a="finir">Terminer la séance</button>${etiquette('Abandonner', 'abandonner', '', 'simple')}`}</section>`;
@@ -175,7 +177,7 @@ export function bilan(cle) {
     <h2>${rec.length ? pluriel(rec.length, 'record') : 'Pas de record cette fois'}</h2>
     ${rec.length ? `<ul class="records">${rec.map(x => `<li><span>${nom(x.nom)}</span><span><s>${valeur(x.nom, x.ancien)}</s><b>${valeur(x.nom, x.nouveau)}</b></span></li>`).join('')}</ul>` : '<p class="gris">On progresse souvent d’une répétition à la fois. Chaque série notée sert à la suivante.</p>'}
     ${reserveFinale(cle, s)}<h2>La prochaine fois</h2>
-    ${f.leger ? '<p>Ce sera ta semaine légère : moitié moins de séries, charges baissées de 10 %.</p>' : f.liste.length ? `<ul class="records">${f.liste.map(x => `<li><span>${nom(x.nom)}</span><span><b>${kilos(x.c.charge)} kg${estAssiste(x.nom) ? ' d’aide' : ''}</b></span></li>`).join('')}</ul>` : '<p>Mêmes charges, vise une répétition de plus par série.</p>'}
+    ${f.leger ? '<p>Ce sera ta semaine légère : moitié moins de séries, charges baissées de 10 %.</p>' : f.liste.length ? `<ul class="records">${f.liste.map(x => `<li><span>${nom(x.nom)}<small>${phrase(x.c)}</small></span><span><b>${kiloCourt(x.nom, x.c.charge)}</b></span></li>`).join('')}</ul>` : '<p>Mêmes charges, vise une répétition de plus par série.</p>'}
     <div class="gestes"><a class="lien" href="${lien('passee', cle)}">Voir ou corriger les séries</a></div>${attendu() === lundi(s.d) && pret(lundi(s.d)) ? '<p>C’était la dernière séance de ta semaine.</p><a class="simple" href="#dimanche">Voir ta semaine</a>' : ''}<a class="fort" href="#jour">Terminé</a>${suiteRepas()}</section>`;
 }
 
@@ -223,7 +225,7 @@ export const ACTIONS = {
     const e = visee(), v = E.saisie(e)[d.c], i = document.createElement('input'); i.inputMode = d.c === 'w' ? 'decimal' : 'numeric'; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.className = 'tape'; i.value = v == null ? '' : kilos(v); i.setAttribute('aria-label', d.c === 'w' ? 'Poids en kg' : 'Répétitions');
     b.replaceWith(i); i.focus(); i.select();
     i.addEventListener('input', () => { const n = lireNombre(i.value); if (n != null && (d.c === 'w' || n >= 1)) E.saisir(visee(), { [d.c]: d.c === 'r' ? Math.min(500, Math.round(n)) : n }); }); // gardé à chaque frappe
-    i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); }); i.addEventListener('blur', () => { if (!i.isConnected) return; const e2 = visee(), g = document.createElement('div'); g.innerHTML = boutonValeur(d.c, E.saisie(e2)[d.c], d.c === 'w' ? uniteKg(e2.s.ex[e2.i].n) : 'reps'); i.replaceWith(g.firstChild); }, { once: true });
+    i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); }); i.addEventListener('blur', () => { if (!i.isConnected) return; const e2 = visee(), g = document.createElement('div'); g.innerHTML = boutonValeur(d.c, E.saisie(e2)[d.c], d.c === 'w' ? unite(e2.s.ex[e2.i].n) : 'reps'); i.replaceWith(g.firstChild); }, { once: true });
   },
   'veille-vue': async () => { await poserMeta({ veilleVue: 1 }); app.rendre(); },
   // chrono

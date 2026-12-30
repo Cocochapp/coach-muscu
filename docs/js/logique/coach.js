@@ -1,11 +1,12 @@
 // Le coach de la semaine : il lit, il propose, il ne change rien tout seul. Fonctions pures, règles dans data/regles.js.
 import { PROGRAMME as P, CALORIES as K, DOULEUR as D, SOLLICITE, CHARGE } from '../data/regles.js';
 import { SEANCES } from '../data/programme.js';
-import { ZONES, comparer } from './bilan.js';
+import { ZONES, comparer, mangeRecent } from './bilan.js';
+import { ALIMENTS } from '../data/aliments.js';
 import { faites, meilleure, tendance, marge } from './suivi.js';
 import { ecart, decaler, lundi, estDate } from './dates.js';
 import { connu, muscles, musclesProgramme, prescription, propose, relire } from './programme.js';
-import { fr } from './nombres.js';
+import { fr, milliers } from './nombres.js';
 
 /* ---------- douleur ---------- */
 /** 0 : rien. 1 : légère (charge gardée). 2 : retrait proposé (forte, vive, ou deux semaines de suite). */
@@ -22,12 +23,27 @@ export function gele(nom, jour, ressenti) {
 }
 
 /* ---------- calories ---------- */
-/** { sens, tendance, nouveau, limite, attente, flou } ou null s'il n'y a pas assez de pesées. flou : les pesées sautent trop pour conclure. */
-export function avisCalories({ pesees, kcal, jour, dernier }) {
+/**
+ * { sens, tendance, nouveau, limite, attente, flou, mange, bloque } ou null s'il n'y a pas assez de pesées. flou : les pesées sautent trop pour conclure.
+ * bloque : l'objectif ne bouge pas, parce que le problème est ailleurs. « notes » : trop de repas pas notés. « dessous », « dessus » : tu ne manges pas ton objectif. « ecart » : ton poids monte vite sans que tes repas notés l'expliquent.
+ */
+export function avisCalories({ pesees, kcal, jour, dernier, repas }) {
   const attente = !!dernier && ecart(dernier, jour) < K.ATTENTE, l = pesees.filter(p => p.d <= jour && ecart(p.d, jour) <= K.FENETRE && (attente || !dernier || p.d >= dernier));
   if (l.filter(p => ecart(p.d, jour) < K.SUR).length < K.PESEES || ecart(l[0].d, l.at(-1).d) < K.ETENDUE) return null;
   const t = tendance(l, K.FENETRE), e = marge(l, K.FENETRE), brut = t < K.LENT ? 1 : t > K.RAPIDE ? -1 : 0, flou = brut > 0 && t + e > K.LENT || brut < 0 && t - e < K.RAPIDE, sens = flou ? 0 : brut, nouveau = Math.min(K.MAX, Math.max(K.MIN, kcal + sens * K.PAS));
-  return { sens, tendance: t, nouveau, limite: !!sens && nouveau === kcal, attente, flou };
+  const mange = mangeRecent(repas, jour, K.REPAS_JOURS), diff = mange.kcal - kcal;
+  const bloque = !sens ? null : mange.part < K.REPAS_NOTES - 1e-9 ? 'notes' : diff < -K.ECART_REPAS ? sens > 0 ? 'dessous' : 'ecart' : sens < 0 && diff > K.ECART_REPAS ? 'dessus' : null;
+  return { sens, tendance: t, nouveau, limite: !!sens && nouveau === kcal, attente, flou, mange, bloque };
+}
+/** Un changement d'objectif n'est proposé que si tout est réuni. */
+export const kcalPossible = a => !!a?.sens && !a.limite && !a.attente && !a.bloque;
+/** Ce qu'il faut faire avant de toucher à l'objectif. */
+export function messageRepas(a, kcal) {
+  if (!a?.bloque) return ''; const tu = `Tu manges environ ${milliers(Math.round(a.mange.kcal / 10) * 10)} kcal pour un objectif de ${milliers(kcal)}.`, vite = a.sens < 0;
+  if (a.bloque === 'dessous') return `${tu} Atteins-le d’abord. Une idée simple : ajoute ${K.IDEE.texte}, environ ${Math.round(K.IDEE.ing.reduce((t, [k, g]) => t + g * ALIMENTS[k].kcal / 100, 0) / 10) * 10} kcal.`;
+  if (a.bloque === 'dessus') return `${tu} Reviens d’abord à ton objectif.`;
+  if (a.bloque === 'ecart') return `Ton poids monte vite, alors que tu notes environ ${milliers(Math.round(a.mange.kcal / 10) * 10)} kcal pour un objectif de ${milliers(kcal)}. Note tout ce que tu manges avant de changer l’objectif.`;
+  return `Ton poids monte ${vite ? 'vite' : 'trop peu'}, mais seulement ${Math.round(a.mange.part * 100)} % de tes repas sont notés. Note-les pendant deux semaines avant de changer l’objectif.`;
 }
 
 /* ---------- un exercice, semaine après semaine ---------- */
@@ -72,7 +88,7 @@ export function suivre(ctx, id, nom) {
 const nomSeance = id => SEANCES[id].nom, ORDRE = { progres: 0, premiere: 1, egal: 2, leger: 3, voulu: 4, recul: 5 };
 const seriesDe = l => l.reduce((t, e) => t + e.series, 0);
 /**
- * ctx : { l0, jour, seances (de la plus ancienne à la plus récente), programme, planType (semaine habituelle), plan(lundi) => { plan, ping }, ping(date), ressenti(lundi), pesees, kcal, alterne, allegees, ajustements, semaine(date), conseil(s, i) }
+ * ctx : { l0, jour, seances (de la plus ancienne à la plus récente), programme, planType (semaine habituelle), plan(lundi) => { plan, ping }, ping(date), ressenti(lundi), pesees, repas(jour), kcal, alterne, allegees, ajustements, semaine(date), conseil(s, i) }
  * ajustements : [{ cle, type, sem, id, nom, refus, annule, ... }]
  * Retourne { exercices, faites, prevues, recul, propositions, conseils, decision, pourquoi }.
  */
@@ -97,10 +113,11 @@ export function analyser(ctx) {
   if (!mal && (r?.z === 'non' || r?.n === 0)) for (const a of enPause) if (a.sem < l0) prop({ cle: 'retour:' + a.zone, type: 'retour', zone: a.zone, retrait: a.k, titre: `Reprendre : ${ZONES[a.zone].toLowerCase()}`, detail: a.retires.map(x => `Remettre ${x.ex.nom} dans ${nomSeance(x.id)}`).concat((a.jours || []).map(x => `Remettre ${nomSeance(x.id)} dans ta semaine`)), raison: 'Plus de douleur cette semaine. Les charges repartent plus bas.' });
 
   // 2. Calories : ses propres règles, ses propres données.
-  const dernierKcal = vivants.filter(a => a.type === 'kcal').map(a => a.d).sort().at(-1), jourK = ctx.jour < fin ? ctx.jour : fin, c = avisCalories({ pesees: ctx.pesees, kcal: ctx.kcal, jour: jourK, dernier: dernierKcal });
+  const dernierKcal = vivants.filter(a => a.type === 'kcal').map(a => a.d).sort().at(-1), jourK = ctx.jour < fin ? ctx.jour : fin, c = avisCalories({ pesees: ctx.pesees, kcal: ctx.kcal, jour: jourK, dernier: dernierKcal, repas: ctx.repas });
   // Pendant une coupure, le poids ne dit rien du programme : on attend deux semaines avec des séances.
   res.tendance = c?.tendance ?? null;
-  if (c?.sens && !c.limite && !c.attente && faitesEn(l0) && faitesEn(semaines(1))) prop({ cle: 'kcal', type: 'kcal', de: ctx.kcal, a: c.nouveau, titre: `${c.sens > 0 ? '+' : '−'}${Math.abs(c.nouveau - ctx.kcal)} kcal par jour`, detail: [`${ctx.kcal} kcal deviennent ${c.nouveau} kcal`], raison: `Ton poids bouge de ${c.tendance < 0 ? '−' : '+'}${Math.round(Math.abs(c.tendance) * 100) * 10} g par semaine. L’objectif est de 200 à 300 g.` });
+  const entraine = faitesEn(l0) && faitesEn(semaines(1)); if (c?.bloque && !c.attente && entraine) { res.repas = c.bloque; res.conseils.push(messageRepas(c, ctx.kcal)); }
+  if (kcalPossible(c) && entraine) prop({ cle: 'kcal', type: 'kcal', de: ctx.kcal, a: c.nouveau, titre: `${c.sens > 0 ? '+' : '−'}${Math.abs(c.nouveau - ctx.kcal)} kcal par jour`, detail: [`${ctx.kcal} kcal deviennent ${c.nouveau} kcal`], raison: `Ton poids bouge de ${c.tendance < 0 ? '−' : '+'}${Math.round(Math.abs(c.tendance) * 100) * 10} g par semaine. L’objectif est de 200 à 300 g, et tu manges bien tes ${milliers(ctx.kcal)} kcal.` });
 
   // 3. Le programme.
   const premiere = ctx.seances[0]?.d, wk = ctx.semaine(fin), wkSuivante = ctx.semaine(suivante), avecSeance = new Set(ctx.seances.filter(s => s.d <= fin).map(s => lundi(s.d))).size;
@@ -124,15 +141,15 @@ export function analyser(ctx) {
       for (const e of exercices.filter(x => x.bloque && libre(x)).sort((a, b) => b.sans - a.sans)) {
         if (change >= P.ALTERNATIVES_MAX || reglages >= P.REGLAGES_MAX) break;
         const x = dansPlan(e.id, e.nom), alt = x.alternative; if (!alt || !propose(alt) || programme[e.id].exercices.some(y => y.nom === alt) || vivants.some(a => a.type === 'alternative' && a.nom === alt) || mal && sollicite(alt, r.z)) continue;
-        pris.add(e.nom); reglages++; change++; prop({ cle: `alternative:${e.id}:${e.nom}`, type: 'alternative', id: e.id, nom: e.nom, nouveau: alt, titre: `${e.nom} : changer d’exercice`, detail: [`${alt} le remplace dans ${nomSeance(e.id)}, avec ${x.series} séries`], raison: `Ton meilleur niveau n’est pas battu depuis ${e.sans} semaines malgré les réglages. Un geste proche relance souvent la progression.` });
+        pris.add(e.nom); if (refuse(`alternative:${e.id}:${e.nom}`)) continue; reglages++; change++; prop({ cle: `alternative:${e.id}:${e.nom}`, type: 'alternative', id: e.id, nom: e.nom, nouveau: alt, titre: `${e.nom} : changer d’exercice`, detail: [`${alt} le remplace dans ${nomSeance(e.id)}, avec ${x.series} séries`], raison: `Ton meilleur niveau n’est pas battu depuis ${e.sans} semaines malgré les réglages. Un geste proche relance souvent la progression.` });
       }
       const reste = stagnent.filter(e => libre(e));
-      if (r?.e && r.e < P.ENERGIE_MIN) for (const e of reste) { if (reglages >= P.AJOUTS_MAX) break; const x = dansPlan(e.id, e.nom); if (x.series <= P.SERIES_MIN) continue; reglages++; prop({ cle: `moins:${e.id}:${e.nom}`, type: 'moins', id: e.id, nom: e.nom, de: x.series, vers: x.series - 1, titre: `${e.nom} : 1 série de moins`, detail: [`${x.series} séries deviennent ${x.series - 1} dans ${nomSeance(e.id)}`], raison: `Bloqué depuis ${e.sans} semaines avec une énergie à ${r.e} sur 5 : tu récupères mal en ce moment.` }); }
+      if (r?.e && r.e < P.ENERGIE_MIN) for (const e of reste) { if (reglages >= P.AJOUTS_MAX) break; const x = dansPlan(e.id, e.nom); if (x.series <= P.SERIES_MIN || refuse(`moins:${e.id}:${e.nom}`)) continue; reglages++; prop({ cle: `moins:${e.id}:${e.nom}`, type: 'moins', id: e.id, nom: e.nom, de: x.series, vers: x.series - 1, titre: `${e.nom} : 1 série de moins`, detail: [`${x.series} séries deviennent ${x.series - 1} dans ${nomSeance(e.id)}`], raison: `Bloqué depuis ${e.sans} semaines avec une énergie à ${r.e} sur 5 : tu récupères mal en ce moment.` }); }
       else if (r?.e >= P.ENERGIE_MIN && r.z && !mal && wkSuivante !== 7 && !repose && res.faites >= Math.ceil(res.prevues * P.PART_SEANCES)) {
         let ajouts = deja.filter(a => a.type === 'plus').length; const futur = structuredClone(programme);
         for (const e of reste) {
           if (ajouts >= P.AJOUTS_MAX || reglages >= P.REGLAGES_MAX) break; const l = futur[e.id].exercices, x = l.find(y => y.nom === e.nom), m = musclesProgramme(dansSemaine(futur, ctx.planType, ctx.alterne));
-          if (x.series >= P.SERIES_EXERCICE || seriesDe(l) >= P.SERIES_SEANCE || muscles(e.nom).principaux.some(k => (m[k] || 0) + 1 > P.SERIES_MUSCLE)) continue;
+          if (refuse(`plus:${e.id}:${e.nom}`) || x.series >= P.SERIES_EXERCICE || seriesDe(l) >= P.SERIES_SEANCE || muscles(e.nom).principaux.some(k => (m[k] || 0) + 1 > P.SERIES_MUSCLE)) continue;
           const de = x.series++; ajouts++; reglages++; prop({ cle: `plus:${e.id}:${e.nom}`, type: 'plus', id: e.id, nom: e.nom, de, vers: de + 1, titre: `${e.nom} : 1 série de plus`, detail: [`${de} séries deviennent ${de + 1} dans ${nomSeance(e.id)}`], raison: `Ton meilleur niveau n’est pas battu depuis ${e.sans} semaines, alors que tu as de l’énergie et que tu viens régulièrement.` });
         }
       } else if (reste.length && (!r?.e || !r.z)) res.conseils.push('Réponds aux deux questions pour que je puisse te proposer un réglage.');
@@ -149,6 +166,7 @@ function decider(res, { wk }) {
   if (!res.recul) return { decision: 'Pas encore assez de recul', pourquoi: 'Il me faut deux semaines de séances. En attendant, tes charges s’ajustent toutes seules.' };
   if (!res.exercices.length) return { decision: 'On reprend quand tu veux', pourquoi: 'Aucune séance notée cette semaine. Les charges s’adapteront à la reprise.' };
   if (wk === 7) return { decision: 'On ne change rien, c’était la semaine légère', pourquoi: 'Elle sert à récupérer. La progression reprend la semaine prochaine.' };
+  if (bien * 2 >= res.exercices.length && res.repas === 'dessous') return { decision: 'On garde le programme, mange ton objectif', pourquoi: 'Les séances marchent. C’est l’assiette qui manque.' };
   if (bien * 2 >= res.exercices.length) return { decision: 'On ne change rien, ça marche', pourquoi: res.exercices.some(e => e.stagne || e.etat === 'recul') ? 'Les charges s’ajustent déjà toutes seules là où ça coince.' : 'Continue comme ça.' };
   return { decision: 'On ne change rien pour l’instant', pourquoi: 'Une semaine moins bonne ne suffit pas pour toucher au programme. Les charges s’ajustent toutes seules.' };
 }

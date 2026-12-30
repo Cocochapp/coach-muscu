@@ -1,5 +1,6 @@
 // Bilan de la semaine : le ressenti, la comparaison de deux séances, les repas. Fonctions pures.
 import { meilleure } from './suivi.js';
+import { decaler } from './dates.js';
 import { estAssiste, estPoidsDuCorps } from './progression.js';
 
 export const ZONES = { epaule: 'Épaule', coude: 'Coude', poignet: 'Poignet', dos: 'Dos', hanche: 'Hanche', genou: 'Genou', cheville: 'Cheville', autre: 'Autre' };
@@ -16,6 +17,14 @@ export function comparer(nom, a, b) {
   if (!pdc && x.w !== y.w) return (x.w > y.w) !== estAssiste(nom) ? 1 : -1;
   const m = l => pdc ? l : l.filter(s => s.w === x.w), p = m(a), q = m(b), k = Math.min(p.length, q.length), somme = l => l.slice(0, k).reduce((t, s) => t + s.r, 0);
   return Math.sign(somme(p) - somme(q)); // mêmes premières séries : une séance de 2 séries se compare à une séance de 4
+}
+/**
+ * Ce qui a été mangé ces derniers jours, face à l'objectif. repas(jour) : { kcal, repas (repas notés, sur 4) }.
+ * Le dernier jour ne compte que s'il est complet. Rend { kcal (moyenne des jours notés), part (repas notés, de 0 à 1) }.
+ */
+export function mangeRecent(repas, jour, jours) {
+  const fin = repas(jour).repas >= 4 ? jour : decaler(jour, -1), l = Array.from({ length: jours }, (_, i) => repas(decaler(fin, -i))), notes = l.filter(x => x.repas > 0);
+  return { kcal: notes.length ? Math.round(notes.reduce((t, x) => t + x.kcal, 0) / notes.length) : 0, part: l.reduce((t, x) => t + x.repas, 0) / (4 * jours) };
 }
 /** Moyenne des jours où au moins un repas est noté. jours : [{ kcal, prot, repas }]. */
 export function moyenneRepas(jours) {

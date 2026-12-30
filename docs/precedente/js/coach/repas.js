@@ -36,7 +36,7 @@ export function quantites(id, ctx) {
 }
 
 /* ---------- les repas du jour ---------- */
-export const bilanJour = jour => { const j = M.jourRepas(jour), e = mange(jour); return { j, e, pris: total(j.repas.filter((_, i) => e[i]).flatMap(r => r.ing)), but: M.reglages().kcal }; };
+const bilanJour = jour => { const j = M.jourRepas(jour), e = mange(jour); return { j, e, pris: total(j.repas.filter((_, i) => e[i]).flatMap(r => r.ing)), but: M.reglages().kcal }; };
 function jauges(jour) {
   const { j, pris, but } = bilanJour(jour), un = (t, v, sur, u) => `<div><p>${nombre(v)}<span>/ ${sur} ${u}</span></p><div class="piste"><i style="transform:scaleX(${Math.min(1, t)})"></i></div></div>`;
   return un(pris.kcal / but, r10(pris.kcal), gros(but), 'kcal') + un(pris.prot / j.total.prot, gros(pris.prot), gros(j.total.prot), 'g de protéines');

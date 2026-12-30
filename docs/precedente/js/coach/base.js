@@ -5,8 +5,7 @@ import { muscles } from '../logique/programme.js';
 import { fr } from '../logique/nombres.js';
 import { corps } from '../dessin.js';
 
-/** L'aperçu est servi depuis un sous-dossier, mais partage les images et les vidéos. */
-export const RACINE = globalThis.COACH_RACINE || new URL('../../', import.meta.url).href;
+export const RACINE = new URL('../../../', import.meta.url).href;
 export const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const SOUPLE = 'cubic-bezier(.25,.9,.3,1)';
@@ -88,8 +87,6 @@ export const tete = (titre, sous = '', c = '') => `<header class="tete ${c}"><bu
 /** Une ligne de menu : un nom, une valeur, et on y va. */
 export const rang = (href, titre, valeur = '', sous = '') => `<li><a href="${href}"><span>${titre}${sous ? `<small>${sous}</small>` : ''}</span>${valeur ? `<b>${valeur}</b>` : ''}</a></li>`;
 export const puces = (l, actif, a, d) => `<div class="puces">${l.map(([k, n]) => `<button data-a="${a}" data-${d}="${k}" aria-pressed="${k === actif}">${n}</button>`).join('')}</div>`;
-/** Une flèche et un mot, jamais la flèche seule. sens : 1 monte, 0 pareil, -1 baisse. */
-export const fleche = (sens, mot) => `<span class="fleche s${sens}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10.5 4.5 16 10l-5.5 5.5"/></svg>${mot}</span>`;
 export const repos = s => s >= 120 ? `${String(s / 60).replace('.', ',')} min` : `${s} s`;
 export const simple = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
 export const mots = q => simple(q).split(/\s+/).filter(Boolean);

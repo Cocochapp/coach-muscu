@@ -23,7 +23,7 @@ export const prochaine = (s, i) => { for (let j = 0; ; j++) if (!s.ex[i].s[j]?.o
 /** Ce qui est affiché : la saisie laissée telle quelle, sinon la série faite, sinon le conseil du jour. */
 export function saisie({ cle, s, i, j }) {
   const x = s.ex[i], y = x.s[j], c = M.conseil(cle, s, i), avant = x.s[j - 1], b = x.b?.j === j ? x.b : null;
-  return { conseil: c, w: b ? b.w : y?.ok ? y.w : avant?.ok ? avant.w : c.charge, r: b ? b.r : y?.ok ? y.r : avant?.ok && c.charge != null && avant.w !== c.charge ? avant.r : c.cibles[j] ?? c.cibles.at(-1) };
+  return { conseil: c, w: b ? b.w : y?.ok ? y.w : avant?.ok ? avant.w : c.charge, r: b ? b.r : y?.ok ? y.r : c.reps };
 }
 export const titreSerie = e => { const N = M.nbPrevues(e.s, e.i); return e.j < N ? `série ${e.j + 1} sur ${N}` : `série ${e.j + 1}, en plus`; };
 export const toutFait = s => s.ex.every((_, k) => M.complet(s, k));
@@ -55,12 +55,10 @@ export async function valider(e, minuteur = true) {
   }
   return { ok: true, corrige, plein, exercice: i, record, fini, repos };
 }
-/** Reps en réserve après la dernière série. Toucher la même réponse l'enlève. */
-export async function noterReserve(cle, i, q) { const s = M.ouvrirSeance(cle), x = s.ex[i]; if (!x) return; if (x.q === q) delete x.q; else x.q = q; await garder(cle, s); return x.q; }
-export const annulerSerie = e => changer(e, s => { s.ex[e.i].s[e.j] = {}; delete s.ex[e.i].b; if (!M.complet(s, e.i)) delete s.ex[e.i].q; s.cours = { i: e.i }; });
+export const annulerSerie = e => changer(e, s => { s.ex[e.i].s[e.j] = {}; delete s.ex[e.i].b; s.cours = { i: e.i }; });
 export async function machinePrise(e) {
   const x = e.s.ex[e.i], p = x.p; if (faites(x).length || (x.n === p.nom && !p.alternative)) return false;
-  await changer(e, s => { const z = s.ex[e.i]; z.n = z.n === p.nom ? p.alternative : p.nom; z.s = []; delete z.b; delete z.q; }); return true;
+  await changer(e, s => { const z = s.ex[e.i]; z.n = z.n === p.nom ? p.alternative : p.nom; z.s = []; delete z.b; }); return true;
 }
 export const deplacer = (e, k, sens) => changer(e, s => {
   const l = k + sens; if (!s.ex[l]) return; const vise = s.ex[e.i]; [s.ex[k], s.ex[l]] = [s.ex[l], s.ex[k]]; s.cours = { i: s.ex.indexOf(vise) };
@@ -78,7 +76,7 @@ export const nettoyer = async cle => { const r = R[cle]; if (r && !r.del && r.co
 /** Ce qui change la prochaine fois, exercice par exercice. */
 export function prochaineFois(s) {
   const wk = M.semaineActuelle(decaler(s.d, 7)); if (wk === 7) return { leger: true, liste: [] };
-  return { leger: false, liste: s.ex.map((x, i) => ({ nom: x.n, c: faites(x).length ? M.conseil('', { ...s, wk }, i, decaler(s.d, 7)) : null })).filter(x => x.c && (x.c.sens === 'plus' || x.c.sens === 'moins') && !estPoidsDuCorps(x.nom)) };
+  return { leger: false, liste: s.ex.map((x, i) => ({ nom: x.n, c: faites(x).length ? M.conseil('', { ...s, wk }, i) : null })).filter(x => x.c && (x.c.sens === 'plus' || x.c.sens === 'moins') && !estPoidsDuCorps(x.nom)) };
 }
 export const EFFORT = (wk, derniere) => wk === 1 ? 'Arrête-toi quand il te reste 4 ou 5 reps' : wk === 2 ? 'Arrête-toi quand il te reste 3 ou 4 reps' : wk === 3 ? 'Arrête-toi quand il te reste 3 reps'
   : wk <= 6 ? 'Arrête-toi quand il te reste 2 ou 3 reps' : wk === 7 ? 'Semaine légère : garde 4 ou 5 reps' : wk <= 10 || !derniere ? 'Arrête-toi quand il te reste 2 reps' : 'Dernière série : garde 1 ou 2 reps';

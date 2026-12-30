@@ -48,6 +48,10 @@ export const CALORIES = {
   LENT: .15, RAPIDE: .40, // kg par semaine
   PAS: 150, MIN: 2700, MAX: 3600,
   ATTENTE: 14,            // jours entre deux ajustements
+  REPAS_JOURS: 14,        // jours de repas relus avant de toucher à l'objectif
+  REPAS_NOTES: .80,       // part des repas notés en dessous de laquelle on ne conclut rien
+  ECART_REPAS: 150,       // kcal par jour entre ce que tu manges et l'objectif : au-delà, on vise d'abord l'objectif
+  IDEE: { texte: 'un verre de lait et une banane', ing: [['lait', 250], ['banane', 120]] },
 };
 
 /* ---------- douleur ---------- */

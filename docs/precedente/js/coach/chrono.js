@@ -6,10 +6,9 @@ import * as E from './encours.js';
 import * as M from '../modele.js';
 import { $, $$, calme, SOUPLE, nombre, rouler, esc, kilos, dire, typo } from './base.js';
 import { estPoidsDuCorps, estAssiste } from '../logique/progression.js';
-import { RESERVES } from '../data/regles.js';
 
 const chrono = $('#chrono'), barres = $('#barres');
-let ecran = '', reduit = false, change = () => {}, reste = null, monte = false, question = null;
+let ecran = '', reduit = false, change = () => {}, reste = null, monte = false;
 export const surChangement = f => { change = f; };
 const repos = () => meta().minuteur && Min.etat(meta().minuteur, Date.now()) === 'court' ? meta().minuteur : null;
 
@@ -33,12 +32,9 @@ function suite() {
   const j = E.prochaine(e.s, e.i);
   return j ? { nom: x.n, titre: x.n, detail: `Série ${j + 1} · ${kg}${reps}` } : { nom: x.n, titre: 'Ensuite', detail: x.n, plus: `${kg}${reps}` };
 }
-/** Une question facultative, en un geste. Le chrono tourne déjà. */
-export const reserves = (cle, i, q, b = 'button') => `<div class="reponses quatre" ${b === 'button' ? 'role="group" aria-label="Répétitions en réserve"' : ''}>${RESERVES.map(([v, t]) => `<${b} ${b === 'button' ? `data-a="reserve" data-k="${cle}" data-i="${i}"` : ''} data-reserve data-v="${v}" aria-pressed="${v === q}">${t}</${b}>`).join('')}</div>`;
-function demande(b) { const x = question && E.enCours()?.cle === question.cle && E.enCours().s.ex[question.i]; return x ? `<div class="question"><p>Il t’en restait combien ?</p>${reserves(question.cle, question.i, x.q, b)}</div>` : ''; }
 function face(vrai) {
   const x = suite(), b = vrai ? 'button' : 'span', a = t => vrai ? `data-a="${t}"` : '', s = Min.horloge(Min.restant(meta().minuteur, Date.now()));
-  return `<div class="face"><div class="haut"><${b} class="fiche" ${a('chrono-fiche')}>Voir la fiche</${b}><${b} class="fiche" ${a('chrono-reduire')}>Réduire</${b}></div><div class="temps">${nombre(s)}</div>${demande(b)}<p class="apres">${esc(x.titre)}<b>${esc(x.detail)}</b>${x.plus ? `<span>${esc(x.plus)}</span>` : ''}</p><div class="deux"><${b} ${a('plus30')}>+30 s</${b}><${b} ${a('passer')}>Passer</${b}></div></div>`;
+  return `<div class="face"><div class="haut"><${b} class="fiche" ${a('chrono-fiche')}>Voir la fiche</${b}><${b} class="fiche" ${a('chrono-reduire')}>Réduire</${b}></div><div class="temps">${nombre(s)}</div><p class="apres">${esc(x.titre)}<b>${esc(x.detail)}</b>${x.plus ? `<span>${esc(x.plus)}</span>` : ''}</p><div class="deux"><${b} ${a('plus30')}>+30 s</${b}><${b} ${a('passer')}>Passer</${b}></div></div>`;
 }
 function monter() { chrono.innerHTML = typo(reservoir(face(true), face(false))); reste = Min.restant(meta().minuteur, Date.now()); monte = true; }
 /** Montre le chrono en grand ou en barre, selon l'écran. */
@@ -53,17 +49,17 @@ export const agrandir = () => { reduit = false; presenter(); };
 export async function plus30() { preparerSon(); const m = repos(); if (!m) return; await poserMeta({ minuteur: Min.prolonger(m, 30, Date.now()) }); battre(); if (!chrono.hidden) couler(chrono, meta().minuteur, true); }
 
 /** Le bouton touché devient une tache de couleur qui remplit l'écran, puis le chrono. */
-export function eclore(r, q = null) {
-  reduit = false; question = q;
+export function eclore(r) {
+  reduit = false;
   if (calme() || !r || !repos()) return presenter('serie');
   const x = r.left + r.width / 2, y = r.top + r.height / 2, T = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 4, d = document.createElement('div');
   d.className = 'tache'; d.style.cssText = `width:${2 * T}px;height:${2 * T}px;left:${x - T}px;top:${y - T}px`; document.body.append(d);
   return d.animate([{ transform: `scale(${r.height / 2 / T})` }, { transform: 'scale(1)' }], { duration: 460, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.then(() => {
-    presenter(ecran); $$('.temps,.question,.apres,.deux,.haut', chrono).forEach(z => z.animate([{ opacity: 0, transform: z.matches('.temps') ? 'scale(.8)' : 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: SOUPLE })); d.remove();
+    presenter(ecran); $$('.temps,.apres,.deux,.haut', chrono).forEach(z => z.animate([{ opacity: 0, transform: z.matches('.temps') ? 'scale(.8)' : 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: SOUPLE })); d.remove();
   });
 }
 export async function finirRepos(sonner) {
-  const grand = !chrono.hidden; reduit = false; reste = null; question = null;
+  const grand = !chrono.hidden; reduit = false; reste = null;
   await poserMeta({ minuteur: null }); const a = meta().actif; if (a) filet(a.cle);
   if (sonner) {
     bip(); dire('Repos terminé');

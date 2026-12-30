@@ -38,7 +38,7 @@ button:disabled{opacity:.35;cursor:default}
 .liste a{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:46px;padding:3px 0;line-height:1.2}
 .liste span:first-child{text-wrap:balance;font-size:17px}.liste em{font-style:normal;white-space:nowrap}
 .liste a span:last-child{flex:none;text-align:right;font-variant-numeric:tabular-nums}
-.liste b{display:block;font-weight:800}.liste small{color:var(--gris);font-size:15px}
+.liste b{display:block;font-weight:800}.liste i,.rangs i{font-style:normal;font-size:14px;font-weight:600}.records small,.paliers small{display:block;color:var(--gris);font-size:15px;line-height:1.3}.liste small{color:var(--gris);font-size:15px}
 .lancer{position:fixed;z-index:3;left:0;right:0;bottom:var(--pied);padding:24px 20px 10px;background:linear-gradient(to top,var(--fond) 70%,rgba(10,12,14,0));pointer-events:none}
 .lancer>*{pointer-events:auto}
 .options{display:flex;flex-direction:column;align-items:flex-start;padding:0 20px}
@@ -164,8 +164,8 @@ body.nu .barre:last-child{padding-bottom:var(--bas)}
 
 /* fiche */
 .lire{padding:0 20px 34px;position:relative}
-.lire .corps:not(svg){height:min(108vw,470px);margin:0 -20px}.lire .corps.sans{height:calc(min(80vw,340px) + var(--haut))}.lire .corps.sans .schema{height:100%;padding:calc(var(--haut) + 50px) 0 16px}
-.lire .corps video{position:absolute;top:calc(var(--haut) - 10px)}
+.lire .corps:not(svg){height:min(125vw,62dvh,520px);min-height:340px;margin:0 -20px}.lire .corps.sans{height:calc(min(80vw,340px) + var(--haut))}.lire .corps.sans .schema{height:100%;padding:calc(var(--haut) + 50px) 0 16px}
+.lire .corps video{position:absolute;inset:calc(var(--haut) + 6px) 0 30px;width:100%;height:calc(100% - var(--haut) - 36px);aspect-ratio:auto;object-fit:contain}.lire .corps:not(.sans)::after{background:none}
 .lire h1{margin:4px 0 12px;font-size:31px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.02;text-wrap:balance}
 .lire p{font-size:19px;line-height:1.38}.commandes{position:relative;display:flex;gap:6px;margin:-22px -20px 14px;padding:0 20px;overflow-x:auto;scrollbar-width:none}.commandes button{flex:1 0 auto;min-height:46px;padding:0 9px;border-radius:15px;background:var(--touche);font-weight:700;font-size:15px}.commandes [aria-pressed=true]{background:var(--encre);color:var(--fond)}
 .lire .historique b{font-size:17px}
@@ -233,9 +233,10 @@ body:not(.clair) .demande{background:#17191c}
 .propo{margin-top:26px}.propo h3{font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}.propo p{margin-top:6px}
 .deuxchoix{display:flex;gap:10px;margin-top:12px}.deuxchoix button{flex:1;min-height:54px;padding:0 10px;border-radius:18px;background:var(--touche);font-weight:800;font-size:17px;line-height:1.1}.deuxchoix .oui{background:var(--encre);color:var(--fond)}
 .exos{list-style:none;padding:0}.exos li{padding:12px 0}.exos a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.exos a b{font-size:19px;font-weight:800;line-height:1.15;text-wrap:balance}.exos em{font-style:normal;white-space:nowrap}
-.exos dl{margin:0;font-size:16px;font-variant-numeric:tabular-nums}.exos dl div{display:flex;gap:10px;padding:2px 0}.exos dt{flex:none;width:78px;color:var(--gris)}.exos dd{margin:0}.exos .suivant dd{font-weight:800}
+.exos dl{margin:0;font-size:16px;font-variant-numeric:tabular-nums}.exos dl div{display:flex;gap:10px;padding:2px 0}.exos dt{flex:none;width:78px;color:var(--gris)}.exos dd{margin:0}.exos .suivant dd{font-weight:800}.exos .raison{margin-top:5px;font-size:16px;line-height:1.35}
+.range{margin:18px 0 0}.range summary{min-height:56px;font-size:19px}.range+.range{margin-top:0}.semaine-bilan .phrase{margin:14px 0 0}
 .fleche{flex:none;max-width:42%;display:flex;align-items:center;gap:6px;color:var(--gris);font-weight:700;font-size:16px;line-height:1.1}.fleche svg{flex:none;width:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fleche.s1{color:var(--c)}.fleche.s1 svg{transform:rotate(-45deg)}.fleche.s-1 svg{transform:rotate(45deg)}
-.info .mot,.exos .mot{margin-left:8px;color:var(--c);font-style:normal;font-weight:800}
+.info .mot,.exos .mot{color:var(--c);font-style:normal;font-weight:800}
 .question{margin-bottom:18px}.question p{font-weight:700;font-size:19px}.eau .reponses span{display:grid;place-items:center;min-height:50px;border-radius:16px;font-weight:700;font-size:17px;background:rgba(10,12,14,.16)}.dessous .question{color:var(--encre)}.eau .reponses [aria-pressed=true]{background:var(--fond);color:var(--c)}
 
 /* échauffement */

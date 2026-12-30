@@ -1,8 +1,9 @@
 // Progrès : une phrase, une courbe, et le détail à un geste.
 import { SEANCES, SEMAINES } from '../data/programme.js';
 import { FICHES, MUSCLES } from '../data/fiches.js';
-import { tendance, totalSeries, volume, faites, meilleure, seriesParMuscle, semaines } from '../logique/suivi.js';
+import { tendance, avisPoids, totalSeries, volume, faites, meilleure, seriesParMuscle, semaines } from '../logique/suivi.js';
 import { estPoidsDuCorps, estAssiste } from '../logique/progression.js';
+import { OBJECTIF_MAX, OBJECTIF_MIN } from '../logique/calories.js';
 import { iso, dateCourte, jourMois, lundi, decaler, ecart, estDate, JOURS_LONGS } from '../logique/dates.js';
 import { lireNombre } from '../logique/nombres.js';
 import { MAX_EXERCICES, MAX_REPS, MAX_SERIES, dureeEstimee, muscles, musclesProgramme, prescription, propose, totalProgramme } from '../logique/programme.js';
@@ -13,9 +14,8 @@ import { horsLigne, veille, estInstallee } from '../appareil.js';
 import { courbe } from '../dessin.js';
 import * as E from './encours.js';
 import { blocMedias } from './medias.js';
-import * as Aj from '../ajustements.js';
-import { resume } from './corps.js';
-import { app, $, calme, esc, lien, gros, kilos, nom, pluriel, demander, annoncer, etiquette, tete, rang, puces, repos, mots, simple, RACINE } from './base.js';
+import { reglerKcal } from './repas.js';
+import { app, $, calme, esc, lien, gros, kilos, nom, pluriel, demander, annoncer, etiquette, tete, rang, puces, repos, mots, simple } from './base.js';
 
 export const etat = { muscles: null, semaine: null, ouvert: -1, q: '', m: '', coller: false };
 const valeur = (n, y) => E.enTexte(n, y, kilos);
@@ -46,8 +46,8 @@ export function progres() {
   const s = M.seances(), p = M.pesees(), k = cle(s, p), t = tendance(p), n = k.v?.n || faits(s)[0], w = M.semaineActuelle();
   const c = n ? trace(points(n, s), { titre: n, unite: estPoidsDuCorps(n) ? 'reps' : 'kg', haut: 290 }) : p.length ? trace(p.map(x => ({ d: x.d, v: x.v, texte: `${dateCourte(x.d)} : ${kilos(x.v)} kg` })), { titre: 'Poids du corps', haut: 290 }) : '';
   return `<section class="page progres"><h1 class="cle">${k.t}</h1><p class="ou">${n && k.v ? `<a href="${lien('charges', n)}">${nom(k.sous)}</a>` : nom(k.sous)}</p>${c}
-    <ul class="rangs">${rang('#dimanche', 'Ta semaine', '', 'Bilan, prochaines charges, propositions')}${rang('#photos', 'Photos de progression', '', resume())}${rang('#charges', 'Charges et répétitions', '', 'Semaine par semaine')}${rang('#records', 'Records', String(faits(s).length || ''))}${rang('#poids', 'Poids du corps', p.length ? `${kilos(p.at(-1).v)} kg` : '', t == null ? 'Ajouter une pesée' : `${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine`)}${rang('#muscles', 'Séries par muscle')}${rang('#historique', 'Historique', String(s.length || ''), 'Ouvrir, corriger, ajouter une séance')}
-    ${rang('#semaine', 'Ma semaine et mon ping')}${rang('#douze', 'Les 12 semaines', `Semaine ${w}`)}${rang('#programme', 'Modifier le programme', `${totalProgramme(M.programme())} séries`)}${rang('#paliers', 'Paliers de charge')}${rang('#bibliotheque', 'Fiches d’exercices', String(Object.keys(FICHES).length))}${rang('#ajustements', 'Ajustements du coach', String(Aj.ajustements().filter(a => !a.refus).length || ''))}${rang('#reglages', 'Sauvegarde et réglages', '', meta().sauvegarde ? `Sauvegardé le ${jourMois(iso(new Date(meta().sauvegarde)))}` : 'Aucune sauvegarde pour l’instant')}</ul></section>`;
+    <ul class="rangs">${rang('#charges', 'Charges et répétitions', '', 'Semaine par semaine')}${rang('#records', 'Records', String(faits(s).length || ''))}${rang('#poids', 'Poids du corps', p.length ? `${kilos(p.at(-1).v)} kg` : '', t == null ? 'Ajouter une pesée' : `${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine`)}${rang('#muscles', 'Séries par muscle')}${rang('#historique', 'Historique', String(s.length || ''), 'Ouvrir, corriger, ajouter une séance')}
+    ${rang('#semaine', 'Ma semaine et mon ping')}${rang('#douze', 'Les 12 semaines', `Semaine ${w}`)}${rang('#programme', 'Modifier le programme', `${totalProgramme(M.programme())} séries`)}${rang('#paliers', 'Paliers de charge')}${rang('#bibliotheque', 'Fiches d’exercices', String(Object.keys(FICHES).length))}${rang('#reglages', 'Sauvegarde et réglages', '', meta().sauvegarde ? `Sauvegardé le ${jourMois(iso(new Date(meta().sauvegarde)))}` : 'Aucune sauvegarde pour l’instant')}</ul></section>`;
 }
 export function charges(x) {
   const s = M.seances(), l = faits(s); if (!l.length) return `<section class="page">${tete('Charges')}<p>Valide ta première série, et tes charges apparaîtront ici.</p></section>`;
@@ -61,10 +61,9 @@ export function records() {
   return `<section class="page">${tete('Records')}${l.length ? `<ul class="rangs">${l.map(x => { let q; for (const z of s) for (const e of z.ex) if (e.n === x) { const m = meilleure(x, faites(e)); if (m && (!q || meilleure(x, [q.m, m]) === m && (m.w !== q.m.w || m.r !== q.m.r))) q = { m, d: z.d }; } return rang(lien('charges', x), nom(x), valeur(x, q.m), dateCourte(q.d)); }).join('')}</ul>` : '<p>Ta première séance posera tes premiers records.</p>'}</section>`;
 }
 export function poids() {
-  const p = M.pesees(), { avis: a, reste } = Aj.calories(), t = a?.tendance ?? tendance(p), k = M.reglages().kcal;
-  const conseil = !a ? 'Il faut 4 pesées sur les deux dernières semaines pour un conseil.' : a.flou ? 'Tes pesées bougent trop d’un jour à l’autre pour conclure. Continue encore quelques jours.' : !a.sens ? 'Tu es dans le bon rythme, ne change rien.' : `${a.sens > 0 ? 'C’est un peu lent.' : 'C’est un peu rapide.'} ${a.limite ? 'Tu es déjà à la limite de l’objectif calories de l’app.' : a.attente ? `Ton objectif vient de changer. Attends encore ${pluriel(reste, 'jour')} avant d’y toucher.` : ''}`;
+  const p = M.pesees(), t = tendance(p), a = avisPoids(t), k = M.reglages().kcal, [txt, dk, ok] = { lent: ['C’est un peu lent.', 150, k < OBJECTIF_MAX], rapide: ['C’est un peu rapide.', -150, k > OBJECTIF_MIN], bon: ['Tu es dans le bon rythme, ne change rien.'] }[a] || [];
   return `<section class="page">${tete('Poids du corps')}<form class="pesee" data-f="poids"><label for="kgc">Ton poids ce matin, en kg</label><div><input id="kgc" inputmode="decimal" autocomplete="off" placeholder="${p.length ? kilos(p.at(-1).v) : '–'}"><button class="fort">Enregistrer</button></div></form><p class="gris">À jeun, environ 3 fois par semaine. Regarde la tendance, pas le chiffre du jour.</p>
-    ${t == null ? '<h2>Tendance</h2><p>Il faut 4 pesées sur au moins 10 jours. Objectif : 200 à 300 g par semaine.</p>' : `<h2>${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine</h2><p>${conseil} Objectif : 200 à 300 g.</p>${a?.sens && !a.limite && !a.attente ? etiquette(`Passer de ${gros(k)} à ${gros(a.nouveau)} kcal par jour`, 'kcal', '', 'simple') : ''}`}
+    ${t == null ? '<h2>Tendance</h2><p>Il faut 4 pesées sur au moins 10 jours. Objectif : 200 à 300 g par semaine.</p>' : `<h2>${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine</h2><p>${txt} Objectif : 200 à 300 g.</p>${dk ? ok ? etiquette(`${dk > 0 ? 'Ajouter' : 'Enlever'} 150 kcal par jour`, 'kcal', `data-n="${dk}"`, 'simple') : '<p>Tu es déjà à la limite de l’objectif calories de l’app.</p>' : ''}`}
     ${p.length ? trace(p.map(x => ({ d: x.d, v: x.v, texte: `${dateCourte(x.d)} : ${kilos(x.v)} kg` })), { titre: 'Poids du corps', haut: 240, objectif: j => p[0].v + j / 7 * .25 }) : ''}
     ${p.length ? `<h2>Tes pesées</h2><ul class="historique">${p.slice(-60).reverse().map(x => `<li><span>${dateCourte(x.d)}</span><b>${kilos(x.v)} kg</b>${etiquette('Supprimer', 'supprimer-pesee', `data-k="w-${x.d}" aria-label="Supprimer la pesée du ${dateCourte(x.d)}"`)}</li>`).join('')}</ul>` : ''}</section>`;
 }
@@ -139,19 +138,19 @@ export function paliers() {
 /* ---------- réglages ---------- */
 export function reglages() {
   const m = meta(), th = m.theme || 'auto', etats = [horsLigne.pret ? 'Utilisable sans réseau' : 'Pas encore prêt sans réseau. Garde l’app ouverte avec du réseau.', estInstallee() ? 'Installée sur l’écran d’accueil' : 'Ouverte dans le navigateur, pas encore installée', { impossible: 'Écran allumé impossible ici. Règle le verrouillage automatique sur 5 minutes.', actif: 'Écran gardé allumé pendant la séance', inconnu: 'Écran allumé : vérifié à ta première séance' }[veille.etat]];
-  return `<section class="page">${tete('Sauvegarde et réglages')}<h2>Sauvegarde</h2><p>Tes données et tes photos sont uniquement sur ce téléphone. ${m.sauvegarde ? `Dernière sauvegarde : ${dateCourte(iso(new Date(m.sauvegarde)))}.` : 'Aucune sauvegarde pour l’instant.'}</p><button class="fort" data-a="exporter">Sauvegarder dans un fichier</button><p class="gris">Choisis « Enregistrer dans Fichiers ». Coach te le rappelle chaque semaine.</p>
+  return `<section class="page">${tete('Sauvegarde et réglages')}<h2>Sauvegarde</h2><p>Tes données sont uniquement sur ce téléphone. ${m.sauvegarde ? `Dernière sauvegarde : ${dateCourte(iso(new Date(m.sauvegarde)))}.` : 'Aucune sauvegarde pour l’instant.'}</p><button class="fort" data-a="exporter">Sauvegarder dans un fichier</button><p class="gris">Choisis « Enregistrer dans Fichiers ». Coach te le rappelle chaque semaine.</p>
     <h2>Récupérer des données</h2><label class="simple" for="fichier">Ouvrir un fichier de sauvegarde</label><input type="file" id="fichier" class="cache" accept=".json,.txt,application/json,text/plain">${etiquette('Coller le texte de l’ancienne version', 'coller', `aria-expanded="${etat.coller}"`, 'simple')}${etat.coller ? '<textarea id="texte" rows="5" placeholder="Colle ici le texte de « Copier mes données »" aria-label="Texte à importer"></textarea><button class="fort" data-a="importer">Importer ce texte</button>' : ''}<p class="gris">Rien n’est effacé : pour chaque élément, la version la plus récente est gardée.</p>
     <h2>Photos et animations</h2><div class="bloc-medias">${blocMedias()}</div>
     <h2>Apparence</h2>${puces([['auto', 'Repas clairs'], ['sombre', 'Tout sombre'], ['clair', 'Tout clair']], th, 'theme', 't')}
     <h2>État de l’app</h2>${etats.map(t => `<p>${t}</p>`).join('')}
-    <h2>Ancienne version</h2><p>Elle reste disponible et utilise les mêmes données. ${m.copie ? `Une copie de tes données a été faite avant la nouvelle version, le ${dateCourte(iso(new Date(m.copie)))}.` : ''}</p><a class="simple" href="${RACINE}ancienne/">Ouvrir l’ancienne version</a>${m.copie ? etiquette('Récupérer la copie d’avant', 'copie-avant', '', 'simple') : ''}
+    <h2>Version d’avant</h2><p>Tu es dans la version d’avant, avec les mêmes données.</p><a class="fort" href="../">Revenir à la nouvelle version</a><h2>Ancienne version</h2><p>Elle reste disponible et utilise les mêmes données. ${m.copie ? `Une copie de tes données a été faite avant la nouvelle version, le ${dateCourte(iso(new Date(m.copie)))}.` : ''}</p><a class="simple" href="${new URL('../../ancienne/', import.meta.url).href}">Ouvrir l’ancienne version</a>${m.copie ? etiquette('Récupérer la copie d’avant', 'copie-avant', '', 'simple') : ''}
     <p class="gris">Ces conseils visent un sportif en bonne santé. Les calories sont des estimations : ta balance a le dernier mot.</p><a class="lien" href="#credits">Crédits des photos</a></section>`;
 }
 
 /* ---------- actions ---------- */
 export const ACTIONS = {
   point: d => annoncer(d.t),
-  kcal: async () => { const { avis: a } = Aj.calories(), de = M.reglages().kcal; if (!a?.sens || a.limite || a.attente) return; await Aj.appliquerTout([{ cle: 'kcal', type: 'kcal', sem: lundi(iso()), de, a: a.nouveau, titre: `${a.sens > 0 ? '+' : '−'}${Math.abs(a.nouveau - de)} kcal par jour`, detail: [`${de} kcal deviennent ${a.nouveau} kcal`], raison: 'Choisi depuis l’écran du poids, d’après ta tendance.' }]); app.rendre(); annoncer(`Objectif : ${gros(M.reglages().kcal)} kcal par jour.`); },
+  kcal: async d => { await reglerKcal(+d.n); app.rendre(); annoncer(`Objectif : ${gros(M.reglages().kcal)} kcal par jour.`); },
   'supprimer-pesee': async d => { if (await demander('Supprimer cette pesée ?', dateCourte(d.k.slice(2)), [['oui', 'Supprimer', 'fort'], ['non', 'Garder']]) !== 'oui') return; await M.poser(d.k, { del: 1 }); app.rendre(); },
   'supprimer-seance': async d => { const s = lireCle(d.k); if (await demander('Supprimer cette séance ?', `${SEANCES[s.id].nom}, ${dateCourte(s.d)}. Ses séries seront effacées.`, [['oui', 'Supprimer', 'fort'], ['non', 'Garder']]) !== 'oui') return; await M.poser(d.k, { del: 1 }); if (meta().actif?.cle === d.k) await poserMeta({ actif: null, minuteur: null }); app.aller('#historique', true); annoncer('Séance supprimée.'); },
   'semaine-muscles': d => { etat.muscles = decaler(etat.muscles || lundi(iso()), +d.n); app.rendre(); },

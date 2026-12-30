@@ -1,7 +1,7 @@
 // L'échauffement guidé : une étape par écran, avec le réservoir. Rien n'entre dans la séance.
 import * as Min from '../logique/minuteur.js';
 import { etapes, montee } from '../logique/echauffement.js';
-import { estAssiste, estPoidsDuCorps } from '../logique/progression.js';
+import { estAssiste, estPoidsDuCorps, unite } from '../logique/progression.js';
 import { iso } from '../logique/dates.js';
 import { SEANCES } from '../data/programme.js';
 import * as M from '../modele.js';
@@ -9,7 +9,6 @@ import { meta, poserMeta } from '../stockage.js';
 import { bip, preparerSon } from '../appareil.js';
 import * as E from './encours.js';
 import { reservoir, couler } from './chrono.js';
-import { uniteKg } from './seance.js';
 import { app, $, $$, esc, kilos, nombre, rouler, calme, SOUPLE, dire } from './base.js';
 
 /** { id, k, debut, fin } du jour, ou null. */
@@ -23,7 +22,7 @@ const poser = (id, k) => { const z = plan(id)[k]; return poserMeta({ echauf: { j
 
 function face(e, l, vrai) {
   const z = l[e.k], b = vrai ? 'button' : 'span', a = t => vrai ? `data-a="${t}"` : '', fin = e.k === l.length - 1;
-  const kg = z.monte && z.kg != null, large = z.monte ? kg ? `<div class="monte">${nombre(kilos(z.kg))}<small>${uniteKg(z.nom)}</small></div>` : '<div class="monte mots">Très léger</div>' : nombre(Min.horloge(Min.restant(e, Date.now())));
+  const kg = z.monte && z.kg != null, large = z.monte ? kg ? `<div class="monte">${nombre(kilos(z.kg))}<small>${unite(z.nom)}</small></div>` : '<div class="monte mots">Très léger</div>' : nombre(Min.horloge(Min.restant(e, Date.now())));
   const texte = z.monte ? (estPoidsDuCorps(z.nom) ? 'Version facile du mouvement, lente et propre.' : kg ? `${estAssiste(z.nom) ? 'Plus d’aide que pendant la séance' : `Environ ${z.part * 100} % de ta charge prévue`}. Souffle une minute après.` : 'Une charge que tu soulèves sans effort. Souffle une minute après.') : z.texte;
   return `<div class="face"><div class="haut"><${b} class="fiche" ${a('ech-quitter')}>Quitter</${b}><${b} class="fiche" ${a('ech-passer')}>Passer l’échauffement</${b}></div><div class="temps">${large}</div>
     <div class="apres">${z.monte ? `Montée ${z.monte} sur 2, sans la compter` : `Étape ${e.k + 1} sur ${l.length - 2}`}<b>${z.monte ? `${esc(z.nom)} × ${z.reps}` : esc(z.titre)}</b><span class="conseil">${texte}</span></div>

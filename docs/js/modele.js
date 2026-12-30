@@ -59,6 +59,8 @@ export const ressenti = l => lireCle('b-' + l);
 /** jour : le jour où l'exercice sera fait, si ce n'est pas celui de la séance s. */
 export const conseil = (cle, s, i, jour = s.d) => conseilPour({ seances: seances(), paliers: reglages().pal, poidsCorps: poidsCorps(), ressenti }, s, i, cle, jour);
 
+/** Ce qui est noté comme mangé un jour : { kcal, repas }. */
+export const mangeLe = jour => { const e = lireCle('f-' + jour)?.e || {}, n = [0, 1, 2, 3].filter(i => e[i]); return { kcal: n.length ? n.reduce((t, i) => t + jourRepas(jour).repas[i].total.kcal, 0) : 0, repas: n.length }; };
 export const jourRepas = jour => journee(platsDuJour(jour, lireCle('f-' + jour)?.p), reglages().kcal);
 
 /** Sauvegarde à faire si la dernière (ou la première donnée) a plus de 7 jours. */

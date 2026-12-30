@@ -7,14 +7,9 @@ import { ALIMENTS } from '../data/aliments.js';
 import { MENUS, PAR_ID } from '../data/plats.js';
 import { OBJECTIF_BASE, OBJECTIF_MIN, OBJECTIF_MAX } from './calories.js';
 import { estDate } from './dates.js';
-import { relireRessenti } from './bilan.js';
-import { relireAjustement } from './coach.js';
-import { RESERVES } from '../data/regles.js';
-import { photosValides } from './photosCorps.js';
 
 export const FORMAT = 'coach-2';
-/** photos : seulement si la personne a dit oui. */
-export const exporter = (R, photos) => JSON.stringify({ format: FORMAT, le: new Date().toISOString(), R, ...(photos?.length ? { photos } : {}) });
+export const exporter = R => JSON.stringify({ format: FORMAT, le: new Date().toISOString(), R });
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 const nb = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
@@ -33,8 +28,7 @@ function seance(k, v) {
     if (!obj(x) || !connu(x.n)) return { n: e.nom, s: [], ...p };
     // Saisie laissée en cours (b) : elle revient avec la séance.
     const b = obj(x.b) && nb(x.b.j, 0, 19) && nb(x.b.r, 1, 2000) ? { b: { j: Math.round(x.b.j), w: nb(x.b.w, 0, 2000) ? x.b.w : null, r: Math.round(x.b.r) } } : {};
-    const q = RESERVES.some(([v]) => v === x.q) ? { q: x.q } : {}; // reps en réserve, si la question a eu une réponse
-    return { n: x.n, ...p, ...b, ...q, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
+    return { n: x.n, ...p, ...b, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
       if (!obj(y)) return {};
       const s = {};
       if (nb(y.w, 0, 2000)) s.w = y.w;
@@ -67,23 +61,19 @@ function reglages(v) {
   const but = nb(v.kcal, 1000, 6000) ? v.kcal : nb(v.adj, -2000, 3000) ? OBJECTIF_BASE + v.adj : null;
   if (but) o.kcal = Math.max(OBJECTIF_MIN, Math.min(OBJECTIF_MAX, but));
   if (Array.isArray(v.fav)) o.fav = v.fav.filter(x => Object.hasOwn(PAR_ID, x));
-  if (v.alterne) o.alterne = 1;
-  if (Array.isArray(v.allegees)) o.allegees = [...new Set(v.allegees.filter(estDate))].sort().slice(-60);
   if (obj(v.pal)) o.pal = Object.fromEntries(Object.entries(v.pal).filter(([n, p]) => Object.hasOwn(TECHNIQUE, n) && nb(p, .25, 50)));
   const prog = relireProgramme(v.prog); if (Object.keys(prog).length) o.prog = prog;
   return o;
 }
 function verifier(k, v) {
   if (!obj(v)) return null;
-  if (v.del) return /^[swfcpba]-[\w-]+$/.test(k) ? { del: 1 } : null;
+  if (v.del) return /^[swfcp]-[\w-]+$/.test(k) ? { del: 1 } : null;
   if (k === 'cfg') return reglages(v);
   if (k[0] === 's') return seance(k, v);
-  if (/^a-[\w-]{1,36}$/.test(k)) return relireAjustement(v);
   const d = k.slice(2);
-  if (!/^[wfcpb]-/.test(k) || !estDate(d)) return null;
+  if (!/^[wfcp]-/.test(k) || !estDate(d)) return null;
   if (k[0] === 'w') return nb(v.v, 35, 200) ? { v: v.v } : null;
   if (k[0] === 'f') return repas(v);
-  if (k[0] === 'b') return relireRessenti(v);
   if (k[0] === 'c') return obj(v.b) ? { b: Object.fromEntries(Object.entries(v.b).filter(([a]) => Object.hasOwn(ALIMENTS, a)).map(([a, x]) => [a, x ? 1 : 0])) } : null;
   return plan(v.plan) && ping(v.ping) ? { plan: plan(v.plan), ping: ping(v.ping) } : null;
 }
@@ -99,9 +89,8 @@ export function lire(texte) {
     const p = verifier(k, v);
     if (p) ok[k] = { ...p, t: nb(v.t, 1, 1e14) ? v.t : 1 }; else ignores++;
   }
-  const photos = obj(j.R) ? photosValides(j.photos) : [];
-  if (!Object.keys(ok).length && !photos.length) throw new Error('Aucune donnée reconnue dans ce texte.');
-  return { donnees: ok, ignores, photos };
+  if (!Object.keys(ok).length) throw new Error('Aucune donnée reconnue dans ce texte.');
+  return { donnees: ok, ignores };
 }
 
 /**

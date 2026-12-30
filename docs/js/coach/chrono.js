@@ -5,7 +5,7 @@ import { bip, cloche, preparerSon } from '../appareil.js';
 import * as E from './encours.js';
 import * as M from '../modele.js';
 import { $, $$, calme, SOUPLE, nombre, rouler, esc, kilos, dire, typo } from './base.js';
-import { estPoidsDuCorps, estAssiste } from '../logique/progression.js';
+import { estPoidsDuCorps, unite } from '../logique/progression.js';
 import { RESERVES } from '../data/regles.js';
 
 const chrono = $('#chrono'), barres = $('#barres');
@@ -29,7 +29,7 @@ export function couler(boite, m, saut = false) {
 /* ---------- chrono ---------- */
 function suite() {
   const e = E.enCours(); if (!e) return null;
-  const x = e.s.ex[e.i], p = M.prescrit(e.s, e.i), v = E.saisie({ ...e, j: E.prochaine(e.s, e.i) }), kg = estPoidsDuCorps(x.n) || v.w == null ? '' : `${kilos(v.w)} kg${estAssiste(x.n) ? ' d’aide' : ''} · `, reps = p.min === p.max ? `${p.max} reps` : `${p.min}\u00a0à\u00a0${p.max}\u00a0reps`;
+  const x = e.s.ex[e.i], p = M.prescrit(e.s, e.i), v = E.saisie({ ...e, j: E.prochaine(e.s, e.i) }), kg = estPoidsDuCorps(x.n) || v.w == null ? '' : `${kilos(v.w)} ${unite(x.n)} · `, reps = p.min === p.max ? `${p.max} reps` : `${p.min}\u00a0à\u00a0${p.max}\u00a0reps`;
   const j = E.prochaine(e.s, e.i);
   return j ? { nom: x.n, titre: x.n, detail: `Série ${j + 1} · ${kg}${reps}` } : { nom: x.n, titre: 'Ensuite', detail: x.n, plus: `${kg}${reps}` };
 }

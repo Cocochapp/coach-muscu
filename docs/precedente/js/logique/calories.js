@@ -1,10 +1,9 @@
 // Calories et quantités, toujours calculées depuis les ingrédients.
 import { ALIMENTS, FECULENTS } from '../data/aliments.js';
 import { PAR_ID, MENUS } from '../data/plats.js';
-import { CALORIES } from '../data/regles.js';
 import { jourSemaine } from './dates.js';
 
-export const OBJECTIF_BASE = 3000, OBJECTIF_MIN = CALORIES.MIN, OBJECTIF_MAX = CALORIES.MAX, PAS_OBJECTIF = CALORIES.PAS;
+export const OBJECTIF_BASE = 3000, OBJECTIF_MIN = 2700, OBJECTIF_MAX = 3600, PAS_OBJECTIF = 150;
 
 // Jamais modifiés : viande, œufs, légumes, et les fruits (on ne coupe pas une pomme en 0,7).
 const FIXES = ['poulet', 'dinde', 'boeuf', 'jambon', 'oeuf', 'salade', 'tom', 'conc', 'mais', 'radis', 'car', 'banane', 'pomme', 'orange'];

@@ -1,5 +1,5 @@
 // Point d'entrée : navigation, actions, démarrage.
-import { R, charger, ecrire, surErreur, meta, poserMeta, aExporter, repecher, copierAvant, lireCopie, cles } from '../stockage.js';
+import { R, charger, surErreur, meta, poserMeta, aExporter, repecher, copierAvant, lireCopie, cles, ecrireProtege, avantMiseAJour } from '../stockage.js';
 import * as M from '../modele.js';
 import { iso } from '../logique/dates.js';
 import { lireNombre } from '../logique/nombres.js';
@@ -18,7 +18,7 @@ import * as Ec from './echauffement.js';
 import * as Ph from './corps.js';
 import { chargerPhotos, photosCorps, photosAExporter, recevoirPhotos } from '../photosCorps.js';
 import * as A from './accueil.js';
-import { app, $, couleur, brancher, annoncer, demander, typo, REPOS } from './base.js';
+import { app, $, couleur, brancher, annoncer, demander, typo, pluriel, REPOS } from './base.js';
 
 const page = $('#page'), nav = $('#nav'), pied = $('#pied'), APERCU = !!globalThis.COACH_BASE;
 const ONGLETS = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['progres', 'Progrès']];
@@ -27,13 +27,13 @@ const CLE = /^s-\d{4}-\d{2}-\d{2}-(\w+)$/, cleOk = x => { const m = CLE.exec(x);
 const ECRANS = {
   jour: { f: S.jour, o: 'jour', corps: 1 }, choisir: { f: S.choisir, o: 'jour' }, serie: { f: () => S.serie(), o: 'jour', nu: 1, corps: 1 }, seance: { f: () => S.seance(), o: 'jour' },
   passee: { f: x => cleOk(x) && S.seance(x), o: 'progres' }, corriger: { f: x => cleOk(x) && S.serie(x), o: 'progres', nu: 1, corps: 1 }, bilan: { f: x => cleOk(x) && S.bilan(x), o: 'jour' },
-  echauffement: { f: Ec.echauffement, o: 'jour', nu: 1, corps: 1, apres: Ec.apresEchauffement }, dimanche: { f: B.bilanSemaine, o: 'progres' }, ajustements: { f: B.historiqueAjustements, o: 'progres' }, photos: { f: Ph.photos, o: 'progres', apres: Ph.apresPhotos }, pose: { f: Ph.pose, o: 'progres', nu: 1, corps: 1, apres: Ph.apresPose },
+  echauffement: { f: Ec.echauffement, o: 'jour', nu: 1, corps: 1, apres: Ec.apresEchauffement }, dimanche: { f: B.bilanSemaine, o: 'progres', apres: B.apresBilan }, ajustements: { f: B.historiqueAjustements, o: 'progres' }, photos: { f: Ph.photos, o: 'progres', apres: Ph.apresPhotos }, pose: { f: Ph.pose, o: 'progres', nu: 1, corps: 1, apres: Ph.apresPose },
   bibliotheque: { f: F.bibliotheque, o: 'progres' }, fiche: { f: F.fiche, o: 'progres', corps: 1, apres: F.apresFiche },
   repas: { f: Rp.repas, o: 'repas', clair: 1, apres: Rp.apresRepas }, plats: { f: Rp.plats, o: 'repas', clair: 1 }, plat: { f: Rp.plat, o: 'repas', clair: 1 }, remplacer: { f: Rp.remplacer, o: 'repas', clair: 1 }, courses: { f: Rp.courses_, o: 'repas', clair: 1 }, cuisine: { f: Rp.cuisine, o: 'repas', clair: 1, nu: 1, apres: Rp.apresCuisine },
   progres: { f: P.progres, o: 'progres', apres: P.dessiner }, charges: { f: P.charges, o: 'progres', apres: P.dessiner }, records: { f: P.records, o: 'progres' }, poids: { f: P.poids, o: 'progres', apres: P.dessiner }, muscles: { f: P.parMuscle, o: 'progres' }, historique: { f: P.historique, o: 'progres' },
   semaine: { f: P.semaine, o: 'progres' }, douze: { f: P.douze, o: 'progres' }, programme: { f: P.programme, o: 'progres' }, paliers: { f: P.paliers, o: 'progres' }, reglages: { f: P.reglages, o: 'progres' }, credits: { f: A.credits, o: 'progres' },
 };
-let sansInstaller = false, jourVu = iso(), pas = 0;
+let demarre = false, sansInstaller = false, jourVu = iso(), pas = 0;
 const defil = {};
 
 /* ---------- affichage ---------- */
@@ -47,6 +47,7 @@ function habiller(v, arg) {
 }
 /** Redessine l'écran. haut : remonte en haut de page. */
 export function rendre(haut = false) {
+  if (!demarre) return; // tant que les données ne sont pas lues, rien ne s'affiche et rien ne peut s'écrire
   let [v, x] = route(); const garde = !estInstallee() && estIOS && !sansInstaller && !APERCU ? A.installer : !meta().accueil && v !== 'reglages' ? A.poidsDepart : null;
   if (garde) { app.ecran = 'accueil'; app.arg = ''; habiller('accueil', ''); page.innerHTML = typo(garde()); nav.hidden = true; document.body.classList.add('nu'); C.presenter('accueil'); return; }
   const avant = app.ecran + '/' + app.arg, neuf = avant !== v + '/' + x, e = ECRANS[v], ancien = app.ecran;
@@ -78,10 +79,20 @@ Object.assign(app, { rendre, aller, retour });
 /* ---------- données ---------- */
 async function importer(texte) {
   try {
-    const { donnees, ignores, photos } = lire(texte), { nouveaux, deja } = fusionner(R, donnees), n = Object.keys(nouveaux).length; if (!await ecrire(nouveaux)) return;
-    await poserMeta({ accueil: 1, premier: meta().premier || Date.now() }); P.etat.coller = false; const np = photos.length ? await recevoirPhotos(photos) : 0; rendre();
-    annoncer(`${n} éléments récupérés${np ? `, ${np} photos` : ''}${deja ? `, ${deja} déjà à jour` : ''}${ignores ? `, ${ignores} illisibles` : ''}.`);
-  } catch (e) { annoncer(e.message); }
+    const { donnees, ignores, photos } = lire(texte), { nouveaux, deja } = fusionner(R, donnees), n = Object.keys(nouveaux).length;
+    const r = await proteger(nouveaux); if (!r) return;
+    await poserMeta({ accueil: 1, premier: meta().premier || Date.now() }); P.etat.coller = false; const np = photos.length ? await recevoirPhotos(photos).catch(() => -1) : 0;
+    P.etat.bilanImport = { ok: true, titre: 'Récupération réussie', texte: `Il y a maintenant ${contenu(r.compte)} dans Coach. Le compte est bon.`, detail: [`${pluriel(n, 'élément')} ${n > 1 ? 'ajoutés' : 'ajouté'}`, ...(deja ? [`${deja} déjà à jour`] : []), ...(ignores ? [`${pluriel(ignores, 'élément')} illisible${ignores > 1 ? 's' : ''}, non repris`] : []), ...(np > 0 ? [pluriel(np, 'photo')] : np < 0 ? ['les photos n’ont pas pu être reprises'] : [])].join(', ') + '.' };
+    rendre(); annoncer(`Récupération réussie : ${contenu(r.compte)}.`);
+  } catch (e) { P.etat.bilanImport = null; annoncer(e.message); }
+}
+const contenu = c => `${pluriel(c.seances, 'séance')} et ${pluriel(c.pesees, 'pesée')}`;
+/** Copie avant, écriture, contrôle après. null si ça n'a pas marché : l'écran le dit, et rien n'a changé. */
+async function proteger(nouveaux) {
+  let r; try { r = await ecrireProtege(nouveaux, 'import'); } catch (e) { console.warn(e); r = { ok: false, copie: true }; }
+  if (r.ok) return r;
+  P.etat.bilanImport = { ok: false, titre: 'Récupération annulée', texte: r.copie ? 'La copie de sécurité n’a pas pu être faite. Rien n’a été touché.' : 'Le compte n’était pas bon après l’écriture. Tout a été remis comme avant.', detail: 'Vérifie l’espace libre du téléphone, puis réessaie.' };
+  rendre(); annoncer('Récupération annulée. Tes données sont comme avant.'); return null;
 }
 let prete = null; // fichier déjà fait, si l'iPhone redemande un toucher avant d'ouvrir le partage
 async function sauvegarder() {
@@ -102,9 +113,9 @@ const ACTIONS = {
   'sans-installer': () => { sansInstaller = true; rendre(); }, recuperer: () => aller('#reglages'), maj: mettreAJour,
   exporter: sauvegarder, importer: () => importer($('#texte').value), theme: async d => { await poserMeta({ theme: d.t }); rendre(); },
   'copie-avant': async () => {
-    const c = await lireCopie(); if (!c) return annoncer('La copie est illisible.'); const n = Object.keys(c.R).filter(k => k !== 'meta');
+    const c = await lireCopie('maj') || await lireCopie(); if (!c) return annoncer('La copie est illisible.'); const n = Object.keys(c.R).filter(k => k !== 'meta');
     if (await demander('Récupérer la copie ?', `Elle contient ${n.length} éléments. Ils remplacent les versions actuelles. Ce que tu as ajouté depuis est gardé.`, [['oui', 'Récupérer', 'fort'], ['non', 'Annuler']]) !== 'oui') return;
-    if (await ecrire(Object.fromEntries(n.map(k => [k, c.R[k]])))) { rendre(); annoncer('Copie récupérée.'); }
+    const r = await proteger(Object.fromEntries(n.map(k => [k, c.R[k]]))); if (r) { P.etat.bilanImport = null; rendre(); annoncer(`Copie récupérée : ${contenu(r.compte)}.`); }
   },
 };
 const FORMULAIRES = {
@@ -155,9 +166,12 @@ history.scrollRestoration = 'manual';
 /** L'onglet choisi d'une rangée qui défile reste visible. */
 new MutationObserver(() => page.querySelectorAll('.puces [aria-pressed=true]').forEach(b => { const p = b.parentElement, x = b.offsetLeft - p.offsetLeft; if (x < p.scrollLeft || x + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = x - 20; })).observe(page, { childList: true });
 surErreur(() => annoncer('Enregistrement impossible sur ce téléphone. Vérifie l’espace libre, puis rouvre Coach.'));
-await charger(); await chargerPhotos(); await repecher(); if (await copierAvant().catch(e => console.warn('Copie impossible', e))) history.replaceState(null, '', location.pathname); // les adresses de l'ancienne version n'ont plus le même sens
+await charger(); await chargerPhotos(); await repecher();
+const fin = await avantMiseAJour().catch(e => { console.warn('Copie impossible', e); return null; });
+if (await copierAvant().catch(e => console.warn('Copie impossible', e))) history.replaceState(null, '', location.pathname); // les adresses de l'ancienne version n'ont plus le même sens
 for (const k of cles('s-')) if (R[k].cours) await E.nettoyer(k);
-rendre();
+const maj = await fin?.(); demarre = true; rendre();
+if (maj) annoncer(maj.ok ? `Mise à jour faite. Tes ${contenu(maj.compte)} sont là.` : 'Un écart a été trouvé après la mise à jour. Tes données ont été remises comme avant.');
 Me.verifier().then(Me.peindre);
 if (!APERCU) installerHorsLigne(async q => {
   if (q === 'maj') return annoncer('Une nouvelle version est prête.', '<button data-a="maj">Installer</button>');

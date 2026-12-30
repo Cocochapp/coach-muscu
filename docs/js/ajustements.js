@@ -1,16 +1,18 @@
 // Relie le coach de la semaine aux données : ce qu'il propose, ce que tu acceptes, ce que tu annules. Rien ne change sans ton accord.
-import { analyser, appliquer, annuler, avisCalories } from './logique/coach.js';
+import { analyser, appliquer, annuler, avisCalories, kcalPossible, messageRepas } from './logique/coach.js';
 import { iso, lundi, decaler, ecart } from './logique/dates.js';
 import { relireProgramme } from './logique/programme.js';
 import { SEANCES } from './data/programme.js';
+import { minuscule } from './logique/progression.js';
 import * as M from './modele.js';
 import { R, cles, ecrire, lireCle } from './stockage.js';
 
+const MOTIF_JOURS = 21; // la raison d'un changement reste affichée trois semaines
 /** Du plus ancien au plus récent. k : la clé. */
 export const ajustements = () => cles('a-').map(k => ({ k, ...R[k] }));
 const contexte = l0 => ({
   l0, jour: iso(), seances: M.seances(), programme: M.programme(), planType: M.reglages().plan, plan: M.semaineDe, ping: d => M.jourPlan(d).ping, ressenti: M.ressenti,
-  pesees: M.pesees(), kcal: M.reglages().kcal, alterne: M.reglages().alterne, allegees: M.reglages().allegees, ajustements: ajustements(), semaine: M.semaineActuelle,
+  pesees: M.pesees(), repas: M.mangeLe, kcal: M.reglages().kcal, alterne: M.reglages().alterne, allegees: M.reglages().allegees, ajustements: ajustements(), semaine: M.semaineActuelle,
   conseil: (s, i) => M.conseil(s.cle, M.ouvrirSeance(s.cle), i),
 });
 /** Le bilan est prêt le dimanche, ou dès que toutes les séances prévues sont faites et terminées. */
@@ -52,4 +54,13 @@ export async function annulerUn(k) {
   return !!cfg && ecrire({ cfg, [k]: { ...a, annule: 1, t: Date.now() } });
 }
 /** Pour l'écran du poids : le même avis que dans le bilan. */
-export const calories = () => { const dernier = ajustements().filter(a => a.type === 'kcal' && !a.refus && !a.annule).map(a => a.d).sort().at(-1); return { avis: avisCalories({ pesees: M.pesees(), kcal: M.reglages().kcal, jour: iso(), dernier }), dernier, reste: dernier ? Math.max(0, 14 - ecart(dernier, iso())) : 0 }; };
+export const calories = () => { const dernier = ajustements().filter(a => a.type === 'kcal' && !a.refus && !a.annule).map(a => a.d).sort().at(-1); const avis = avisCalories({ pesees: M.pesees(), kcal: M.reglages().kcal, jour: iso(), dernier, repas: M.mangeLe }); return { avis, possible: kcalPossible(avis), message: avis?.attente ? '' : messageRepas(avis, M.reglages().kcal), dernier, reste: dernier ? Math.max(0, 14 - ecart(dernier, iso())) : 0 }; };
+/** Pourquoi un exercice a changé récemment : « Remplace Hack squat : douleur à 5 sur 10. » Vide si rien n'a changé. */
+export function motif(id, nom, jour) {
+  for (const a of ajustements().reverse()) {
+    if (!annulable(a) || a.d > jour || ecart(a.d, jour) > MOTIF_JOURS) continue; const r = a.type === 'retrait' && a.retires.find(x => x.id === id && x.par === nom);
+    const quoi = r ? `Remplace ${r.ex.nom}` : a.id !== id ? '' : a.type === 'alternative' && a.nouveau === nom ? `Remplace ${a.nom}` : a.nom !== nom ? '' : a.type === 'plus' ? '1 série de plus' : a.type === 'moins' ? '1 série de moins' : '';
+    if (quoi) return `${quoi} : ${minuscule(a.raison.split('. ')[0].replace(/\.$/, ''))}.`;
+  }
+  return '';
+}

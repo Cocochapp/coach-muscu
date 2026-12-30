@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
       return !v ? fetch(e.request) : d ? morceau(v, d) : v;
     }
     const c = await caches.open(CACHE);
-    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : './', { ignoreSearch: true });
+    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : u.pathname.includes('/precedente/') ? 'precedente/index.html' : './', { ignoreSearch: true });
     return r || fetch(e.request);
   })());
 });

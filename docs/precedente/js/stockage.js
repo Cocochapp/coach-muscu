@@ -1,5 +1,5 @@
 // Données dans IndexedDB, avec une copie en mémoire pour un affichage immédiat.
-// Clés : s-date-séance, w-date (poids), f-date (repas), c-lundi (courses), p-lundi (semaine), b-lundi (ressenti du bilan), a-… (ajustement du coach), cfg (réglages), meta (cet appareil).
+// Clés : s-date-séance, w-date (poids), f-date (repas), c-lundi (courses), p-lundi (semaine), cfg (réglages), meta (cet appareil).
 export const R = {};
 let base = null;
 const ecouteurs = [];

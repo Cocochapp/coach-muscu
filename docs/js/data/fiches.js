@@ -59,7 +59,7 @@ export const ANIMATIONS = {
   'Développé couché haltères': { id: 'developpe_couche_halteres', vues: ['trois-quarts', 'profil'] },
   'Élévation latérale poulie': { id: 'elevation_laterale_poulie', vues: ['face', 'trois-quarts'] },
   'Extension triceps au-dessus de la tête, poulie': { id: 'extension_triceps_dessus', vues: ['profil', 'trois-quarts'] },
-  'Relevé de genoux suspendu': { id: 'releve_genoux_suspendu', vues: ['profil', 'trois-quarts'] },
+  'Relevé de genoux suspendu': { id: 'releve_genoux_suspendu', vues: ['trois-quarts', 'profil'] },
   'Tirage vertical prise neutre': { id: 'tirage_vertical_neutre', vues: ['dos', 'trois-quarts'] },
   'Rowing appui poitrine': { id: 'rowing_appui_poitrine', vues: ['dos', 'profil'] },
   'Pull-over poulie haute': { id: 'pullover_poulie_haute', vues: ['profil', 'trois-quarts'] },

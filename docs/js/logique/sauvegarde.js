@@ -88,6 +88,13 @@ function verifier(k, v) {
   return plan(v.plan) && ping(v.ping) ? { plan: plan(v.plan), ping: ping(v.ping) } : null;
 }
 
+/** Ce qu'il y a dans les données : séances avec au moins une série, et pesées. */
+export function compter(R) {
+  const l = Object.entries(R).filter(([, v]) => v && !v.del);
+  return { seances: l.filter(([k, v]) => k.startsWith('s-') && v.ex?.some(x => x.s?.some(y => y?.ok))).length, pesees: l.filter(([k]) => k.startsWith('w-')).length };
+}
+export const memeCompte = (a, b) => a.seances === b.seances && a.pesees === b.pesees;
+
 /** Lit le texte. Lève une erreur claire s'il est illisible. */
 export function lire(texte) {
   let j;

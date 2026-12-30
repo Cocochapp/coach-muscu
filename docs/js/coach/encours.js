@@ -3,7 +3,7 @@ import * as M from '../modele.js';
 import { meta, poserMeta, poser, lireCle, filet, R } from '../stockage.js';
 import * as Min from '../logique/minuteur.js';
 import { faites, totalSeries, duree, meilleure, recordsBattus } from '../logique/suivi.js';
-import { estPoidsDuCorps, estAssiste } from '../logique/progression.js';
+import { estPoidsDuCorps, unite } from '../logique/progression.js';
 import { iso, decaler } from '../logique/dates.js';
 
 const garder = async (cle, s) => { const p = poser(cle, s); filet(cle); return p; };
@@ -82,7 +82,7 @@ export function prochaineFois(s) {
 }
 export const EFFORT = (wk, derniere) => wk === 1 ? 'Arrête-toi quand il te reste 4 ou 5 reps' : wk === 2 ? 'Arrête-toi quand il te reste 3 ou 4 reps' : wk === 3 ? 'Arrête-toi quand il te reste 3 reps'
   : wk <= 6 ? 'Arrête-toi quand il te reste 2 ou 3 reps' : wk === 7 ? 'Semaine légère : garde 4 ou 5 reps' : wk <= 10 || !derniere ? 'Arrête-toi quand il te reste 2 reps' : 'Dernière série : garde 1 ou 2 reps';
-/** « 7,5 kg × 13 », « 15 reps », « 20 kg d’aide × 8 ». */
-export const enTexte = (n, y, kg) => estPoidsDuCorps(n) ? `${y.r} reps` : `${kg(y.w)} kg${estAssiste(n) ? ' d’aide' : ''} × ${y.r}`;
-/** Plusieurs séries : « 30 kg × 9, 10, 8 », ou « 30 × 9, 32,5 × 8 » si la charge change. */
-export const serieTexte = (n, l, kg) => estPoidsDuCorps(n) ? `${l.map(y => y.r).join(', ')} reps` : l.every(y => y.w === l[0].w) ? `${kg(l[0].w)} kg${estAssiste(n) ? ' d’aide' : ''} × ${l.map(y => y.r).join(', ')}` : l.map(y => `${kg(y.w)} × ${y.r}`).join(', ');
+/** « 7,5 kg × 13 », « 15 reps », « 20 kg d’aide × 8 », « 20 kg par haltère × 9 ». */
+export const enTexte = (n, y, kg) => estPoidsDuCorps(n) ? `${y.r} reps` : `${kg(y.w)} ${unite(n)} × ${y.r}`;
+/** Plusieurs séries : « 30 kg × 9, 10, 8 », ou « 30 × 9, 32,5 × 8 (kg) » si la charge change. */
+export const serieTexte = (n, l, kg) => estPoidsDuCorps(n) ? `${l.map(y => y.r).join(', ')} reps` : l.every(y => y.w === l[0].w) ? `${kg(l[0].w)} ${unite(n)} × ${l.map(y => y.r).join(', ')}` : `${l.map(y => `${kg(y.w)} × ${y.r}`).join(', ')} (${unite(n)})`;
