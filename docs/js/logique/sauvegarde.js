@@ -26,7 +26,9 @@ function seance(k, v) {
     const x = v.ex[i];
     const p = nouveau ? { p: e } : {};
     if (!obj(x) || !connu(x.n)) return { n: e.nom, s: [], ...p };
-    return { n: x.n, ...p, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
+    // Saisie laissée en cours (b) : elle revient avec la séance.
+    const b = obj(x.b) && nb(x.b.j, 0, 19) && nb(x.b.r, 1, 2000) ? { b: { j: Math.round(x.b.j), w: nb(x.b.w, 0, 2000) ? x.b.w : null, r: Math.round(x.b.r) } } : {};
+    return { n: x.n, ...p, ...b, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
       if (!obj(y)) return {};
       const s = {};
       if (nb(y.w, 0, 2000)) s.w = y.w;
@@ -37,6 +39,8 @@ function seance(k, v) {
     }) };
   }) };
   if (v.done) o.done = 1;
+  if (v.stop) o.stop = 1;
+  if (!v.done && obj(v.cours) && nb(v.cours.i, 0, o.ex.length - 1)) o.cours = { i: Math.round(v.cours.i) };
   for (const c of ['t0', 'min']) if (nb(v[c], 0, 1e14)) o[c] = v[c];
   return o;
 }

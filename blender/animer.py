@@ -100,7 +100,10 @@ def angle(a, b, c): return math.degrees((a - b).angle(c - b))
 
 def scene(ex):
     s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; s.render.resolution_x, s.render.resolution_y = 720, 900; s.render.dither_intensity = 0; s.render.resolution_percentage = 100
-    s.view_settings.view_transform = 'Standard'; s.eevee.taa_render_samples = 64; s.eevee.shadow_ray_count = 3; s.eevee.shadow_step_count = 12; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGB'; s.render.image_settings.compression = 30
+    s.view_settings.view_transform = 'Standard'; s.eevee.taa_render_samples = 32; s.eevee.shadow_ray_count = 1; s.eevee.shadow_step_count = 8; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGB'; s.render.image_settings.compression = 30
+    # débruitage (Open Image Denoise) : plus de grain dans les ombres
+    g = bpy.data.node_groups.new('Debruite', 'CompositorNodeTree'); s.compositing_node_group = g; g.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor'); s.render.use_compositing = True
+    rl, dn, so = g.nodes.new('CompositorNodeRLayers'), g.nodes.new('CompositorNodeDenoise'), g.nodes.new('NodeGroupOutput'); g.links.new(rl.outputs['Image'], dn.inputs['Image']); g.links.new(dn.outputs[0], so.inputs[0])
     try: s.eevee.use_raytracing = False
     except AttributeError: pass
     w = s.world = bpy.data.worlds.new('Fond'); w.use_nodes = True; t = w.node_tree; t.nodes.clear()
@@ -124,7 +127,7 @@ def camera(vue):
     dirc = Vector((math.sin(a) * math.cos(h), -math.cos(a) * math.cos(h), math.sin(h))); o.location = v + dirc * d; o.rotation_euler = dirc.to_track_quat('Z', 'Y').to_euler()
     # une lumière principale douce, et deux grands contre-jours blancs qui détourent la silhouette
     for nom, da, el, e, t, ht in (('Cle', -58, 48, 95, 1.5, 1.5), ('Contre', 148, 22, 320, .9, 2.6), ('Contre2', -148, 22, 320, .9, 2.6)):
-        L = bpy.data.lights.new(nom, 'AREA'); L.shape = 'RECTANGLE'; L.energy, L.size, L.size_y = e, t, ht; q = bpy.data.objects.new(nom, L); s.collection.objects.link(q); b, el = a + math.radians(da), math.radians(el)
+        L = bpy.data.lights.new(nom, 'AREA'); L.shape = 'RECTANGLE'; L.energy, L.size, L.size_y = e, t, ht; L.use_shadow_jitter = True; q = bpy.data.objects.new(nom, L); s.collection.objects.link(q); b, el = a + math.radians(da), math.radians(el)
         z = Vector((math.sin(b) * math.cos(el), -math.cos(b) * math.cos(el), math.sin(el))); q.location = v + z * 3.2; q.rotation_euler = z.to_track_quat('Z', 'Y').to_euler()
 
 
@@ -147,7 +150,7 @@ def profondeur(bvh, pts):
     return r * 1000
 
 
-def mesurer(ex, m, etat, pas=1):
+def mesurer(ex, m, etat, pas=1, controle=10):
     """Angles, contacts et traversées, image par image."""
     L = []; T = m.tete
     contact = set(getattr(ex, 'CONTACTS', ())); libres = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith(('Corps', 'Short', 'Chaussure', 'Cable', 'Sol'))]
@@ -159,7 +162,7 @@ def mesurer(ex, m, etat, pas=1):
             for n, o in (('main_', 'bras'), ('pied_', 'jambe')): b = {'bras': 'hand_', 'jambe': 'foot_'}[o] + c; r[n + c] = (T(b) - m.cible[o + c].location).length * 1000; r['pos_' + n + c] = tuple(T(b))
             r['pos_coude_' + c], r['pos_genou_' + c] = tuple(T('lowerarm_' + c)), tuple(T('calf_' + c))
             q = m.rig.matrix_world.to_quaternion() @ (m.pb['foot_' + c].matrix.to_quaternion() @ m.b['foot_' + c].matrix_local.to_quaternion().inverted()); r['pied_rot_' + c] = tuple(q)
-        if i % 10 == 0:
+        if i % controle == 0:
             bv, v = arbre(bpy.data.objects['Corps']); bs, vs = arbre(bpy.data.objects['Short']); pts = v + vs
             r['traverse'], r['contact'] = {}, {}
             for o in libres:
@@ -197,13 +200,23 @@ def poser(ex, m, etat, p):
 
 def empreinte(ex, vue):
     h = hashlib.sha256(json.dumps(ex.VUES[vue], sort_keys=True).encode())
-    for f in [ex.__file__] + [os.path.join(ICI, x) for x in ('animer.py', 'materiel.py', 'matieres.py', 'muscles.py', 'mannequin.py')]:
+    for f in [ex.__file__] + [os.path.join(ICI, x) for x in ('animer.py', 'materiel.py', 'gestes.py', 'matieres.py', 'muscles.py', 'sculpture.py', 'mannequin.py')]:
         t = open(f, encoding='utf8').read(); h.update((t.split('VUES =')[0] + t.split('# fin des vues')[-1] if 'VUES =' in t else t).encode())
     return h.hexdigest()[:12]
 
 
 def principal(ID, mode, vue=None, dossier=None):
     ex = importlib.import_module('exercices.' + ID); effort = scene(ex); m = Mannequin(); etat = ex.materiel(Mt); t0 = time.time()
+    if mode == 'essai':  # contrôle rapide : 6 petites images par vue, et les mesures
+        s = bpy.context.scene; s.eevee.taa_render_samples = 10; s.render.resolution_percentage = 50; os.makedirs(dossier, exist_ok=True); poser(ex, m, etat, .5)
+        for v in ex.VUES:
+            camera(ex.VUES[v])
+            for k, i in enumerate((0, 14, 24, 34, 44, 60)):
+                p = avancee(i); poser(ex, m, etat, p); s.render.filepath = f'{dossier}/{ID}-{v}-{k}.png'
+                for n in effort: n.default_value = p
+                bpy.ops.render.render(write_still=True)
+            for o in [o for o in s.collection.objects if o.type in ('LIGHT', 'CAMERA')]: bpy.data.objects.remove(o)
+        L = mesurer(ex, m, etat, 5, 20); json.dump(dict(resume=resume(L)), open(f'{dossier}/{ID}.json', 'w'), default=str); print('OUT essai', ID, round(time.time() - t0, 1), 's'); return
     if mode == 'mesure':
         poser(ex, m, etat, .5); L = mesurer(ex, m, etat); S = resume(L); os.makedirs(dossier, exist_ok=True)
         json.dump(dict(resume=S, images=L), open(f'{dossier}/{ID}-mesures.json', 'w'), indent=1, default=str)
@@ -227,4 +240,13 @@ def principal(ID, mode, vue=None, dossier=None):
         print(f'OUT {ID} {vue} {faits} images, {np.median(temps):.2f} s par image, total {time.time() - t0:.1f} s')
 
 
-if __name__ == '__main__': a = sys.argv[sys.argv.index('--') + 1:]; principal(*a[:2], *( (None, a[2]) if a[1] == 'mesure' else a[2:4]))
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--') + 1:]
+    if a[1] == 'essai':
+        import traceback
+        for x in a[0].split(','):
+            bpy.ops.wm.open_mainfile(filepath='rendus/mannequin.blend')
+            if 'gestes' in sys.modules: sys.modules['gestes']._repos.clear()
+            try: principal(x, 'essai', None, a[2])
+            except Exception as e: print('OUT Error', x, repr(e), traceback.format_exc().replace('\n', ' | ')[-600:])
+    else: principal(*a[:2], *( (None, a[2]) if a[1] == 'mesure' else a[2:4]))

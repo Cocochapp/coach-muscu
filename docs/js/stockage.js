@@ -6,8 +6,8 @@ const ecouteurs = [];
 export const surErreur = f => ecouteurs.push(f);
 const echec = e => { console.error(e); ecouteurs.forEach(f => f(e)); };
 
-const ouvrir = () => new Promise((ok, non) => {
-  const q = indexedDB.open('coach', 1);
+const ouvrir = (nom = globalThis.COACH_BASE || 'coach') => new Promise((ok, non) => {
+  const q = indexedDB.open(nom, 1);
   q.onupgradeneeded = () => q.result.createObjectStore('r');
   q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error);
 });
@@ -39,5 +39,35 @@ export const poser = (k, v) => ecrire({ [k]: { ...v, t: Date.now() } });
 export const cles = p => Object.keys(R).filter(k => k.startsWith(p) && !R[k].del).sort();
 export const lireCle = k => R[k] && !R[k].del ? R[k] : null;
 export const meta = () => R.meta || {};
-export const poserMeta = v => ecrire({ meta: { ...meta(), ...v } });
+export const poserMeta = v => ecrire({ meta: { ...meta(), ...v, t: Date.now() } });
 export const aExporter = () => Object.fromEntries(Object.entries(R).filter(([k]) => k !== 'meta'));
+
+/* ---------- filet de sécurité ---------- */
+// Une copie immédiate des derniers changements : si l'iPhone ferme l'app avant la fin de l'écriture, rien n'est perdu.
+const FILET = () => (globalThis.COACH_BASE || 'coach') + '-filet';
+export function filet(cle) {
+  try { const f = JSON.parse(localStorage.getItem(FILET()) || '{}'); f[cle] = R[cle]; f.meta = R.meta; for (const k of Object.keys(f)) if (k !== cle && k !== 'meta') delete f[k]; localStorage.setItem(FILET(), JSON.stringify(f)); } catch { /* la base reste la référence */ }
+}
+/** Au démarrage : reprend ce qui serait plus récent dans le filet que dans la base. */
+export async function repecher() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FILET()) || '{}'), n = {};
+    for (const [k, v] of Object.entries(f)) if (v && (v.t || 0) > (R[k]?.t || 0)) n[k] = v;
+    if (Object.keys(n).length) await ecrire(n);
+    return Object.keys(n);
+  } catch { return []; }
+}
+
+/* ---------- copie d'avant la nouvelle version ---------- */
+const COPIE = () => (globalThis.COACH_BASE || 'coach') + '-copie';
+/** Copie toutes les données dans une base à part, une seule fois. Rien n'est lu ni changé dans la base d'origine. */
+export async function copierAvant() {
+  if (R.meta && 'copie' in R.meta) return false;
+  if (!Object.keys(R).length) { await poserMeta({ copie: 0 }); return false; } // premier lancement : rien d'ancien à copier
+  const b = await ouvrir(COPIE()), le = Date.now();
+  await new Promise((ok, non) => { const t = b.transaction('r', 'readwrite'); t.objectStore('r').put({ le, R: structuredClone(R) }, 'avant'); t.oncomplete = ok; t.onerror = t.onabort = () => non(t.error); });
+  b.close(); await poserMeta({ copie: le }); return true;
+}
+export async function lireCopie() {
+  try { const b = await ouvrir(COPIE()); const v = await new Promise((ok, non) => { const q = b.transaction('r').objectStore('r').get('avant'); q.onsuccess = () => ok(q.result); q.onerror = () => non(q.error); }); b.close(); return v || null; } catch { return null; }
+}

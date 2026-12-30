@@ -37,7 +37,8 @@ def tete_simple(corps, tete):
     bm = bmesh.new(); bm.from_mesh(me)
     # le cou s'arrête à l'intérieur de la nouvelle tête
     lim = lambda y: tete.z - .018 - .05 * min(1, max(0, (tete.y + .03 - y) / .06))
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > lim(v.co.y) and abs(v.co.x) < .13], context='VERTS'); bm.to_mesh(me); bm.free()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > lim(v.co.y) and abs(v.co.x) < .13], context='VERTS')
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
     # coupes horizontales : hauteur, demi-largeur, avant, arrière (depuis la base du crâne)
     C = COUPES; n = 28; bm = bmesh.new(); anneaux = []
     for z, w, f, b in C:
@@ -61,6 +62,47 @@ def tete_simple(corps, tete):
 
 COUPES = [(-.092, .012, -.098, -.06), (-.087, .029, -.112, -.045), (-.070, .048, -.117, .02), (-.045, .060, -.117, .055), (-.02, .066, -.114, .077), (.005, .069, -.112, .089), (.03, .070, -.112, .100),
           (.06, .075, -.113, .108), (.09, .075, -.108, .106), (.115, .066, -.092, .092), (.135, .048, -.066, .066), (.147, .026, -.034, .036), (.151, .008, -.006, .010)]
+
+
+def souder(corps, crane):
+    """Réunit la tête et le corps en une seule surface, puis fond le raccord sous la mâchoire et à la nuque."""
+    from mathutils.bvhtree import BVHTree
+    vl = bpy.context.view_layer; vl.objects.active = crane
+    for m in list(crane.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    dg = vl.depsgraph; bc, bt = (BVHTree.FromObject(o, dg) for o in (corps, crane)); proche = lambda q: max(bc.find_nearest(q)[3], bt.find_nearest(q)[3])
+    # l'union mélange les poids de quelques sommets : on les relit ensuite par position
+    from mathutils.kdtree import KDTree
+    tete = corps.vertex_groups['head'].index; avant = [(v.co.copy(), [(g.group, g.weight) for g in v.groups]) for v in corps.data.vertices] + [(v.co.copy(), [(tete, 1.)]) for v in crane.data.vertices]
+    kp = KDTree(len(avant)); [kp.insert(c, i) for i, (c, _) in enumerate(avant)]; kp.balance()
+    b = corps.modifiers.new('Union', 'BOOLEAN'); b.operation = 'UNION'; b.object = crane; b.solver = 'EXACT'; vl.objects.active = corps
+    # la courbe d'intersection : points à la fois sur le corps et sur la tête
+    bpy.ops.object.modifier_apply(modifier='Union'); me = corps.data
+    tous = list(range(len(me.vertices)))
+    for g in corps.vertex_groups: g.remove(tous)
+    for v in me.vertices:
+        for g, x in avant[kp.find(v.co)[1]][1]: corps.vertex_groups[g].add([v.index], x, 'REPLACE')
+    bas = min(v.co.z for v in crane.data.vertices) - .05; haut = bas + .16
+    zone = [v.index for v in me.vertices if bas < v.co.z < haut and abs(v.co.x) < .12]; joint = [me.vertices[i].co.copy() for i in zone if proche(me.vertices[i].co) < .0006]
+    k = KDTree(len(joint)); [k.insert(c, i) for i, c in enumerate(joint)]; k.balance(); d = {i: k.find(me.vertices[i].co)[2] for i in zone}; ids = [i for i in zone if d[i] < .034]
+    p = {i: .62 * min(1, (1 - d[i] / .034) * 1.8) for i in ids}; lisser(me, ids, p, 90); print('OUT raccord', len(joint), len(ids), 'sommets', len(me.vertices))
+    # les poids du cou et de la tête se fondent aussi
+    gs = {n: corps.vertex_groups[n] for n in ('head', 'neck_01', 'spine_03') if n in corps.vertex_groups}; ix = {g.index: n for n, g in gs.items()}; vois = {i: [] for i in ids}
+    for e in me.edges:
+        x, y = e.vertices
+        if x in vois: vois[x].append(y)
+        if y in vois: vois[y].append(x)
+    w = {n: np.zeros(len(me.vertices)) for n in gs}
+    for i in zone:
+        for g in me.vertices[i].groups:
+            if g.group in ix: w[ix[g.group]][i] = g.weight
+    for _ in range(60):
+        for n in w:
+            a = w[n].copy()
+            for i in ids: a[i] = .5 * w[n][i] + .5 * w[n][vois[i]].mean()
+            w[n] = a
+    for n in w:
+        for i in ids: gs[n].add([i], float(w[n][i]), 'REPLACE')
+    bpy.data.objects.remove(crane)
 
 
 def coque(corps, nom, garder, plans, ecart, epais):
@@ -130,6 +172,7 @@ def construire(sortie):
     for p in me.polygons: p.use_smooth = True
     sb = corps.modifiers.new('Fin', 'SUBSURF'); sb.levels = sb.render_levels = 2; bpy.context.view_layer.objects.active = corps; bpy.ops.object.modifier_apply(modifier='Fin'); me = corps.data
     sculpture.sculpter(rig, corps); print('OUT sommets', len(me.vertices))
+    souder(corps, crane); me = corps.data
     # Short : de la taille au premier tiers de la cuisse.
     hanche, genou = b['thigh_l'][0], b['calf_l'][0]
     zt = hanche.z + .1; ax = (genou - hanche).normalized(); ourlet = hanche + (genou - hanche) * .32
@@ -168,9 +211,9 @@ def construire(sortie):
         o.parent = rig
     print('OUT semelle', round(semelle, 4))
     # la couleur suit exactement le muscle sculpté
-    genre, contour = sculpture.RELIEFS['delt_cote'][:2]; muscles.MUSCLES['cote'] = dict(genre, contour=contour)
+    for nom, parties in sculpture.COULEURS.items(): muscles.MUSCLES[nom] = dict(parties=[dict(r[0], contour=r[1]) for r in (sculpture.RELIEFS[x] if isinstance(x, str) else x for x in parties)])
     muscles.peindre(rig, [corps, short])
-    for o in (corps, short, crane):
+    for o in (corps, short):
         for p in o.data.polygons: p.use_smooth = True
         o.parent = rig
     torsion(rig, corps)

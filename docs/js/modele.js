@@ -32,7 +32,7 @@ export function seanceDuJour() {
 export function ouvrirSeance(cle) {
   const r = lireCle(cle), d = cle.slice(2, 12), id = cle.slice(13), prevu = programme()[id].exercices;
   // Une séance commencée garde son programme (p). Avant ce champ, c'était le premier programme.
-  if (r && (totalSeries(r) || r.done || r.ex.length === prevu.length && r.ex.every((x, i) => JSON.stringify(x.p) === JSON.stringify(prevu[i])))) {
+  if (r && (totalSeries(r) || r.done || r.cours || r.ex.length === prevu.length && r.ex.every((x, i) => JSON.stringify(x.p) === JSON.stringify(prevu[i])))) {
     const s = structuredClone(r); s.ex.forEach((x, i) => { x.p ||= structuredClone(SEANCES_V1[id].exercices[i]); }); return s;
   }
   return { d, id, wk: semaineActuelle(d), ex: prevu.map(e => ({ n: e.nom, s: [], p: structuredClone(e) })) };

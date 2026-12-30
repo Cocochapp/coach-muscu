@@ -9,7 +9,7 @@ const R = fileURLToPath(new URL('..', import.meta.url));
 const BLENDER = process.env.BLENDER || 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 const PARALLELE = Number(process.env.PARALLELE || 3);
 const IMAGES = path.join(R, 'rendus', 'images'), VIDEOS = path.join(R, process.env.SORTIE || 'docs/apercu/videos'), PLANCHES = path.join(R, 'planches');
-const dispo = readdirSync(path.join(R, 'blender', 'exercices')).filter((f) => f.endsWith('.py')).map((f) => f.slice(0, -3));
+const dispo = readdirSync(path.join(R, 'blender', 'exercices')).filter((f) => f.endsWith('.py') && !f.startsWith('_')).map((f) => f.slice(0, -3));
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : dispo;
 for (const d of [IMAGES, VIDEOS, PLANCHES]) mkdirSync(d, { recursive: true });
 

@@ -14,7 +14,7 @@ MUSCLES = {
     'dorsaux': dict(type='tronc', contour=[(1.128, 3), (1.27, 3), (1.32, 15), (1.365, 32), (1.385, 48), (1.4, 66), (1.425, 84), (1.44, 100), (1.40, 108), (1.33, 106), (1.26, 100), (1.20, 88), (1.15, 66), (1.132, 40)], lignes=[], sans=('upperarm_l', 'lowerarm_l')),
     'trapezes': dict(type='tronc', contour=[(1.53, 2), (1.532, 22), (1.525, 44), (1.51, 62), (1.485, 60), (1.45, 47), (1.40, 38), (1.36, 26), (1.315, 11), (1.285, 2)], lignes=[], sans=('upperarm_l', 'lowerarm_l')),
     'trapeze_sup': dict(type='cou', contour=[(0.0, 1.69), (.035, 1.685), (.052, 1.65), (.064, 1.615), (.088, 1.59), (.13, 1.57), (.185, 1.555), (.188, 1.535), (.13, 1.525), (.07, 1.51), (0.0, 1.49)],
-                        contour_face=[(.046, 1.665), (.056, 1.62), (.085, 1.585), (.13, 1.565), (.175, 1.55), (.17, 1.538), (.12, 1.545), (.08, 1.556), (.055, 1.585), (.044, 1.63)], lignes=[]),
+                        contour_face=[(.056, 1.632), (.062, 1.615), (.085, 1.585), (.13, 1.565), (.175, 1.55), (.17, 1.538), (.12, 1.545), (.08, 1.556), (.058, 1.585), (.050, 1.618)], lignes=[]),
     'cote': dict(type='membre', os=('upperarm_l', 'lowerarm_l'), ref=(1, 0, .9), rayon=.055, groupes=('upperarm_l', 'clavicle_l', 'spine_03'),
                  contour=[(-.2, 28), (-.21, 0), (-.18, -30), (-.05, -44), (.12, -47), (.28, -36), (.44, -17), (.56, -2), (.57, 6), (.46, 20), (.3, 38), (.12, 47), (-.05, 42)], lignes=[]),
     'biceps': dict(type='membre', os=('upperarm_l', 'lowerarm_l'), ref='flexion', rayon=.05, groupes=('upperarm_l', 'lowerarm_l'),
@@ -43,7 +43,10 @@ def distance(q, poly, ferme=True):
 
 
 def calculer(nom, co, poids, os_, m=None):
-    m = m or MUSCLES[nom]; p = co.copy(); g = p[:, 0] < 0; p[:, 0] = abs(p[:, 0]); ech = np.array([1., 1.]); masque = np.ones(len(p), bool)
+    m = m or MUSCLES[nom]
+    if 'parties' in m:  # plusieurs chefs : chacun garde son bord, le sillon entre eux reste visible
+        r = [calculer(nom, co, poids, os_, x) for x in m['parties']]; return np.max([x[0] for x in r], 0), np.min([x[1] for x in r], 0), r[0][2]
+    p = co.copy(); g = p[:, 0] < 0; p[:, 0] = abs(p[:, 0]); ech = np.array([1., 1.]); masque = np.ones(len(p), bool)
     if m['type'] == 'membre':
         a, b = np.array(os_[m['os'][0]][0]), np.array(os_[m['os'][1]][0]); L = np.linalg.norm(b - a); ax = (b - a) / L
         ref = np.array(os_['hand_l'][0]) - b if isinstance(m['ref'], str) else np.array(m['ref'], float)
@@ -78,5 +81,5 @@ def peindre(rig, objets):
             for x in v.groups: poids[noms[x.group]][v.index] = x.weight
         for nom in MUSCLES:
             d, l, droite = calculer(nom, co, poids, os_)
-            for pre, val in (('m_', d), ('l_', l)): me.attributes.new(pre + nom, 'FLOAT', 'POINT').data.foreach_set('value', val.astype(np.float32))
+            for pre, val in (('m_', d),): me.attributes.new(pre + nom, 'FLOAT', 'POINT').data.foreach_set('value', val.astype(np.float32))
         me.attributes.new('droite', 'FLOAT', 'POINT').data.foreach_set('value', np.where(droite, 1., 0.).astype(np.float32))

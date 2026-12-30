@@ -2,7 +2,7 @@
 const VERSION = '__VERSION__';
 const FICHIERS = __FICHIERS__;
 const CACHE = 'coach-app-' + VERSION;
-const VIDEOS = 'coach-videos'; // rempli par le bouton de téléchargement, gardé d'une version à l'autre
+const VIDEOS = 'coach-videos', PHOTOS = 'coach-photos'; // remplis par le bouton de téléchargement, gardés d'une version à l'autre
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))
@@ -30,12 +30,13 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/apercu/')) return; // l'aperçu reste en ligne, à part
   e.respondWith((async () => {
+    if (u.pathname.includes('/photos/')) return (await (await caches.open(PHOTOS)).match(u.href)) || fetch(e.request);
     if (u.pathname.includes('/videos/')) {
       const v = await (await caches.open(VIDEOS)).match(u.href), d = e.request.headers.get('range');
       return !v ? fetch(e.request) : d ? morceau(v, d) : v;
     }
     const c = await caches.open(CACHE);
-    const r = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
+    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : './', { ignoreSearch: true });
     return r || fetch(e.request);
   })());
 });

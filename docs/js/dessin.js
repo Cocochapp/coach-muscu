@@ -60,9 +60,9 @@ export const IC = {
 };
 
 /** Courbe d'une seule série. pts : [{ d, v, texte }], du plus ancien au plus récent. */
-export function courbe(pts, { titre, objectif, minJours = 28, unite = 'kg' } = {}) {
+export function courbe(pts, { titre, objectif, minJours = 28, unite = 'kg', haut = 200 } = {}) {
   if (!pts.length) return '';
-  const W = 358, H = 200, G = 40, D = 18, B = 26, x0 = pts[0].d, fin = Math.max(ecart(x0, pts.at(-1).d), minJours);
+  const W = 358, H = haut, G = 40, D = 18, B = 26, x0 = pts[0].d, fin = Math.max(ecart(x0, pts.at(-1).d), minJours);
   const v = pts.map(p => p.v); if (objectif) v.push(objectif(0), objectif(fin));
   let a = Math.min(...v), b = Math.max(...v); if (b - a < 2) { a -= 1; b += 1; }
   const X = j => G + j / fin * (W - G - D), Y = t => 26 + (b - t) / (b - a) * (H - B - 40), P = pts.map(p => [X(ecart(x0, p.d)), Y(p.v)]), z = P.at(-1);

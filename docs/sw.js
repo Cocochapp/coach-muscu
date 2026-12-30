@@ -1,18 +1,63 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '92a7a2c2ca';
+const VERSION = '0adf4cd576';
 const FICHIERS = [
   "./",
-  "css/app.css",
+  "ancienne/css/app.css",
+  "ancienne/index.html",
+  "ancienne/js/app.js",
+  "ancienne/js/appareil.js",
+  "ancienne/js/data/aliments.js",
+  "ancienne/js/data/ancien.js",
+  "ancienne/js/data/fiches.js",
+  "ancienne/js/data/plats.js",
+  "ancienne/js/data/programme.js",
+  "ancienne/js/data/technique.js",
+  "ancienne/js/data/videos.js",
+  "ancienne/js/dessin.js",
+  "ancienne/js/logique/calories.js",
+  "ancienne/js/logique/dates.js",
+  "ancienne/js/logique/minuteur.js",
+  "ancienne/js/logique/nombres.js",
+  "ancienne/js/logique/programme.js",
+  "ancienne/js/logique/progression.js",
+  "ancienne/js/logique/sauvegarde.js",
+  "ancienne/js/logique/semaine.js",
+  "ancienne/js/logique/suivi.js",
+  "ancienne/js/modele.js",
+  "ancienne/js/stockage.js",
+  "ancienne/js/videos.js",
+  "ancienne/js/vues/accueil.js",
+  "ancienne/js/vues/commun.js",
+  "ancienne/js/vues/fiches.js",
+  "ancienne/js/vues/programme.js",
+  "ancienne/js/vues/repas.js",
+  "ancienne/js/vues/seance.js",
+  "ancienne/js/vues/semaine.js",
+  "ancienne/js/vues/suivi.js",
+  "css/coach.css",
   "icones/icone-180.png",
   "icones/icone-192.png",
   "icones/icone-512.png",
-  "js/app.js",
+  "icones/repos.jpg",
   "js/appareil.js",
+  "js/coach/accueil.js",
+  "js/coach/app.js",
+  "js/coach/base.js",
+  "js/coach/chrono.js",
+  "js/coach/encours.js",
+  "js/coach/fiches.js",
+  "js/coach/medias.js",
+  "js/coach/progres.js",
+  "js/coach/repas.js",
+  "js/coach/seance.js",
   "js/data/aliments.js",
   "js/data/ancien.js",
+  "js/data/credits.js",
   "js/data/fiches.js",
+  "js/data/photos.js",
   "js/data/plats.js",
   "js/data/programme.js",
+  "js/data/recettes.js",
   "js/data/technique.js",
   "js/data/videos.js",
   "js/dessin.js",
@@ -27,20 +72,11 @@ const FICHIERS = [
   "js/logique/suivi.js",
   "js/modele.js",
   "js/stockage.js",
-  "js/videos.js",
-  "js/vues/accueil.js",
-  "js/vues/commun.js",
-  "js/vues/fiches.js",
-  "js/vues/programme.js",
-  "js/vues/repas.js",
-  "js/vues/seance.js",
-  "js/vues/semaine.js",
-  "js/vues/suivi.js",
   "manifest.webmanifest",
   "polices/archivo.woff2"
 ];
 const CACHE = 'coach-app-' + VERSION;
-const VIDEOS = 'coach-videos'; // rempli par le bouton de téléchargement, gardé d'une version à l'autre
+const VIDEOS = 'coach-videos', PHOTOS = 'coach-photos'; // remplis par le bouton de téléchargement, gardés d'une version à l'autre
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))
@@ -68,12 +104,13 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/apercu/')) return; // l'aperçu reste en ligne, à part
   e.respondWith((async () => {
+    if (u.pathname.includes('/photos/')) return (await (await caches.open(PHOTOS)).match(u.href)) || fetch(e.request);
     if (u.pathname.includes('/videos/')) {
       const v = await (await caches.open(VIDEOS)).match(u.href), d = e.request.headers.get('range');
       return !v ? fetch(e.request) : d ? morceau(v, d) : v;
     }
     const c = await caches.open(CACHE);
-    const r = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true });
+    const r = await c.match(e.request.mode !== 'navigate' ? e.request : u.pathname.includes('/ancienne/') ? 'ancienne/index.html' : './', { ignoreSearch: true });
     return r || fetch(e.request);
   })());
 });

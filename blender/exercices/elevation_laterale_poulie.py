@@ -4,8 +4,8 @@ from mathutils import Vector, Matrix, Quaternion
 NOM = 'Élévation latérale poulie'
 MUSCLES = dict(principaux=['cote'], secondaires=['trapeze_sup'], discret=['trapeze_sup'], cote='r')
 VUES = {
-    'face': dict(azimut=0, hauteur=4, vise=(-.13, 0, .985), cadre=2.2),
-    'trois-quarts': dict(azimut=-38, hauteur=7, vise=(-.06, -.05, .975), cadre=2.08),
+    'face': dict(azimut=0, hauteur=4, vise=(.10, 0, 1.06), cadre=2.62),
+    'trois-quarts': dict(azimut=-38, hauteur=7, vise=(.13, -.05, 1.04), cadre=2.58),
 }  # fin des vues
 CONTACTS = ('Poignee',)
 POULIE = Vector((.70, -.40, .16))

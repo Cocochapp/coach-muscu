@@ -5,7 +5,8 @@ Carnet de musculation installable sur iPhone : séances, fiches techniques, repa
 - `docs/` : l'application publiée (aucune dépendance, aucun serveur)
   - `js/data/` : programme, technique, fiches, aliments, plats
   - `js/logique/` : progression, minuteur, calories, suivi, sauvegarde (fonctions testées)
-  - `js/vues/` : les écrans
+  - `js/coach/` : les écrans, le chrono, la séance en cours
+- `docs/ancienne/` : la version d’avant la refonte, sur les mêmes données
 - `docs/videos/` : les animations, téléchargées sur demande seulement
 - `blender/` : mannequin, matériel et mouvements (un fichier par exercice dans `exercices/`)
 - `tests/` : tests des règles, et parcours dans un navigateur (`tests/e2e/`)

@@ -4,8 +4,8 @@ from mathutils import Vector, Matrix, Quaternion
 NOM = 'Hack squat'
 MUSCLES = dict(principaux=['quadriceps'], secondaires=['fessiers'])
 VUES = {
-    'profil': dict(azimut=90, hauteur=3, vise=(0, .30, .98), cadre=2.3),
-    'trois-quarts': dict(azimut=38, hauteur=10, vise=(0, .30, .95), cadre=2.45),
+    'profil': dict(azimut=90, hauteur=3, vise=(0, 0.2, 0.98), cadre=2.7),
+    'trois-quarts': dict(azimut=38, hauteur=10, vise=(0, 0.22, 0.95), cadre=2.8),
 }  # fin des vues
 CONTACTS = ('Dossier', 'Epauliere', 'Appui_tete', 'Poignee', 'Plateforme')  # touchés exprès par le corps
 INCLINAISON = 40       # degrés entre les rails et la verticale

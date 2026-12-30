@@ -67,3 +67,16 @@ export async function installerHorsLigne(change) {
   } catch (e) { console.warn('Hors connexion indisponible', e); }
 }
 export const mettreAJour = () => horsLigne.attente?.postMessage('activer');
+
+/* ---------- fin de cuisson : un son de cloche, bien différent du bip de repos ---------- */
+export function cloche() {
+  try {
+    if (audio?.state !== 'running') return;
+    [0, .5, 1].forEach(d => [523, 1046, 1568].forEach((f, k) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d;
+      o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.28 / (k + 1), t); g.gain.exponentialRampToValueAtTime(.001, t + .9 / (k + 1));
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1);
+    }));
+  } catch { /* idem */ }
+  navigator.vibrate?.([500, 150, 500]);
+}

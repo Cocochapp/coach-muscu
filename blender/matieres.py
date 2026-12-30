@@ -46,14 +46,13 @@ def corps(nom, couleur, principaux, secondaires, rug=.55, discret=(), cote=None)
             d = attr('m_' + n); masque = rampe(d, -.12, .12, 0, 1)
             if cote: masque = math('MULTIPLY', masque, attr('droite') if cote == 'r' else math('SUBTRACT', 1, attr('droite')))
             force = math('MULTIPLY_ADD', eff.outputs[0], .45 if n in discret else .47, .15 if n in discret else .5)
-            ligne = rampe(attr('l_' + n), .05, .32, .62, 1)
             bord = rampe(d, 0, .5, .72, 1)
             fonce = N.new('ShaderNodeMix'); fonce.data_type = 'RGBA'; fonce.inputs['Factor'].default_value = 1; fonce.blend_type = 'MULTIPLY'
-            ia, ib = [i for i in fonce.inputs if i.type == 'RGBA']; ia.default_value = lin(teinte); L.new(math('MULTIPLY', ligne, bord), ib)
+            ia, ib = [i for i in fonce.inputs if i.type == 'RGBA']; ia.default_value = lin(teinte); L.new(bord, ib)
             coul = melange(math('MULTIPLY', masque, force), coul, [o for o in fonce.outputs if o.type == 'RGBA'][0])
             somme = math('MAXIMUM', somme, math('MULTIPLY', masque, .4 if n in discret else 1.))
-            h = math('MULTIPLY', math('MULTIPLY', rampe(d, -.2, 1.6, 0, 1), masque), rampe(attr('l_' + n), 0, .7, .55, 1))
-            lueur = math('MAXIMUM', lueur, math('MULTIPLY', rampe(d, -.05, 2.8, .06, 1), ligne))  # plus vif au cœur du muscle
+            h = math('MULTIPLY', rampe(d, -.2, 1.6, 0, 1), masque)
+            lueur = math('MAXIMUM', lueur, rampe(d, -.05, 2.8, .06, 1))  # plus vif au cœur du muscle
             relief = h if relief is None else math('MAXIMUM', relief, h)
     if isinstance(coul, tuple): b.inputs['Base Color'].default_value = coul
     else:

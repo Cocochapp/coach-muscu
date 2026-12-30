@@ -1,7 +1,7 @@
 {
   "name": "Coach", "short_name": "Coach", "lang": "fr", "id": "./", "start_url": "./", "scope": "./",
   "description": "Carnet de musculation : séances, repas et suivi, sans connexion.",
-  "display": "standalone", "orientation": "portrait", "background_color": "#1a1c20", "theme_color": "#1a1c20",
+  "display": "standalone", "orientation": "portrait", "background_color": "#0a0c0e", "theme_color": "#0a0c0e",
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
