@@ -1,4 +1,5 @@
 // Rend les animations : node outils/animations.mjs [id ...]
+// ASSEMBLER=1 : refait les vidéos depuis les images, sans Blender.
 // Interruptible : relancer la même commande reprend là où le rendu s'est arrêté.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -43,8 +44,7 @@ function assembler(id, vue) {
 if (!existsSync(path.join(R, 'rendus', 'mannequin.blend'))) throw new Error('Mannequin absent : voir blender/mannequin.py');
 const t0 = Date.now(), travaux = ids.flatMap((id) => vues(id).map((v) => [id, v]));
 const file = [...travaux];
-await Promise.all(Array.from({ length: PARALLELE }, async () => { for (let t; (t = file.shift());) await blender([t[0], 'rendu', t[1], IMAGES.replaceAll('\\', '/')]); }));
+await Promise.all(Array.from({ length: PARALLELE }, async () => { for (let t; (t = file.shift());) { if (!process.env.ASSEMBLER) await blender([t[0], 'rendu', t[1], IMAGES.replaceAll('\\', '/')]); assembler(...t); } }));
 const rendu = (Date.now() - t0) / 1000;
-for (const [id, v] of travaux) assembler(id, v);
-console.log(`Rendu ${rendu.toFixed(0)} s, assemblage ${((Date.now() - t0) / 1000 - rendu).toFixed(0)} s, ${travaux.length} vidéos, ${PARALLELE} rendus à la fois`);
+console.log(`Rendu et assemblage ${rendu.toFixed(0)} s, ${travaux.length} vidéos, ${PARALLELE} rendus à la fois`);
 writeFileSync(path.join(IMAGES, 'dernier-rendu.json'), JSON.stringify({ rendu, videos: travaux.length, PARALLELE }));
