@@ -1,20 +1,20 @@
 // Généré par outils/construire.mjs.
 export const VIDEOS = {
   "elevation_laterale_poulie-face.jpg": {
-    "v": "1ad104ff",
-    "o": 25363
+    "v": "cc892538",
+    "o": 31208
   },
   "elevation_laterale_poulie-face.mp4": {
-    "v": "cbe3c0aa",
-    "o": 142146
+    "v": "9735daa1",
+    "o": 176546
   },
   "elevation_laterale_poulie-trois-quarts.jpg": {
-    "v": "5b6061d6",
-    "o": 24685
+    "v": "2ef33197",
+    "o": 30409
   },
   "elevation_laterale_poulie-trois-quarts.mp4": {
-    "v": "ce23b428",
-    "o": 148286
+    "v": "025a873c",
+    "o": 184991
   },
   "hack_squat-profil.jpg": {
     "v": "94de7068",

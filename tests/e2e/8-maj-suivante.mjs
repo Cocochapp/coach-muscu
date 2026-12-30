@@ -9,7 +9,7 @@ v(Object.values(avant).some(x => x.cours && x.ex[0].b && x.ex[0].s[0].ok), 'séa
 s.servir(docs); await page.reload(); await page.waitForSelector('[data-a=maj]'); await Promise.all([page.waitForEvent('load'), page.click('[data-a=maj]')]); await page.waitForSelector('html[data-pret]'); await page.waitForTimeout(500);
 const apres = await t.base(); v(sans(apres) === sans(avant), `${Object.keys(avant).length - 1} éléments identiques après « Installer »`); v(apres.meta.actif.cle === avant.meta.actif.cle, 'séance toujours en cours');
 await t.vers('#jour'); v((await t.texte('.lancer')).startsWith('Reprendre, série 2'), await t.texte('.lancer')); v(!await page.isVisible('[data-a=echauffer]'), 'pas d’échauffement proposé en pleine séance'); await page.click('.lancer .fort'); await page.click('.bas .fort'); await page.waitForTimeout(600); v(Object.values(await t.base()).find(x => x.cours).ex[0].s.filter(y => y.ok).length === 2, 'série suivante validée');
-await t.vers('#dimanche'); v((await t.texte('.semaine-bilan')).includes('Calories par jour'), 'bilan ouvert sur les anciennes données'); await t.vers('#reglages');
+await t.vers('#dimanche'); v((await t.texte('.semaine-bilan')).includes('Tes exercices'), 'bilan ouvert sur les anciennes données'); await t.vers('#reglages');
 // L'ancienne version lit la même base, avec les nouvelles réponses dedans.
 await t.vers('#dimanche'); await page.click('[data-c=e][data-v="3"]'); const b = await t.base(); await page.goto(s.url + 'ancienne/'); await page.waitForTimeout(1200); v(sans(await t.base()) === sans(b), 'ancienne version : tout est encore là, réponses du bilan comprises');
 const e = t.erreurs.filter(x => !/404/.test(x)); v(!e.length, 'aucune erreur ' + e.join('|')); await t.nav.close(); s.fermer();

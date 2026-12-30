@@ -1,30 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { comparer, exercicesSemaine, moyenneRepas, relireRessenti } from '../docs/js/logique/bilan.js';
+import { comparer, moyenneRepas, relireRessenti } from '../docs/js/logique/bilan.js';
 import { ETAPES, montee } from '../docs/js/logique/echauffement.js';
 import { poidsAu, rappelPhotos, cadrer, photosValides } from '../docs/js/logique/photosCorps.js';
 import { lire, exporter, fusionner } from '../docs/js/logique/sauvegarde.js';
 import { ASSISTES, POIDS_DU_CORPS, SEANCES } from '../docs/js/data/programme.js';
-const S = (d, w, r, wk = 5, n = 'Hack squat') => ({ d, wk, ex: [{ n, s: r.map(x => ({ w, r: x, ok: 1 })) }] }), L = '2026-03-09';
-test('progrès, égalité, baisse', () => {
-  const e = l => exercicesSemaine(l, L)[0];
-  assert.equal(e([S('2026-03-02', 40, [8, 8]), S('2026-03-10', 45, [8, 8])]).etat, 'progres');
-  assert.equal(e([S('2026-03-02', 40, [8, 8]), S('2026-03-10', 40, [8, 9])]).etat, 'progres');
-  assert.equal(e([S('2026-03-02', 40, [8, 8]), S('2026-03-10', 40, [8, 8])]).etat, 'egal');
-  assert.equal(e([S('2026-03-02', 40, [8, 8]), S('2026-03-10', 35, [12, 12])]).etat, 'recul');
-  assert.equal(e([S('2026-03-10', 40, [8])]).etat, 'premiere');
-});
 test('exercice assisté : moins d’aide est un progrès', () => { const n = ASSISTES[0]; assert.equal(comparer(n, [{ w: 15, r: 6 }], [{ w: 20, r: 6 }]), 1); assert.equal(comparer(n, [{ w: 25, r: 9 }], [{ w: 20, r: 6 }]), -1); });
 test('poids du corps : seules les reps comptent', () => { const n = POIDS_DU_CORPS[0]; assert.equal(comparer(n, [{ w: 0, r: 12 }], [{ w: 0, r: 11 }]), 1); });
-test('stagnation : trois séances sans mieux faire, pas deux', () => {
-  const l = [S('2026-02-23', 40, [8, 8]), S('2026-03-02', 40, [8, 8]), S('2026-03-10', 40, [8, 8])];
-  assert.equal(exercicesSemaine(l, L)[0].stagne, true); assert.equal(exercicesSemaine(l.slice(1), L)[0].stagne, false);
-  assert.equal(exercicesSemaine([S('2026-02-23', 35, [8, 8]), ...l.slice(1)], L)[0].stagne, false);
-});
-test('la semaine légère n’est ni une baisse, ni une référence', () => {
-  assert.equal(exercicesSemaine([S('2026-03-02', 40, [8]), S('2026-03-10', 35, [8], 7)], L)[0].etat, 'leger');
-  assert.equal(exercicesSemaine([S('2026-02-23', 40, [8]), S('2026-03-02', 35, [8], 7), S('2026-03-10', 40, [8], 8)], L)[0].etat, 'egal');
-});
-test('les séances d’après la semaine ne comptent pas', () => assert.equal(exercicesSemaine([S('2026-03-02', 40, [8]), S('2026-03-17', 50, [8])], L).length, 0));
+test('comparer : la charge, puis le total des mêmes premières séries', () => { const n = 'Hack squat', q = (w, ...r) => r.map(x => ({ w, r: x })); assert.equal(comparer(n, q(45, 8, 8), q(40, 12, 12)), 1); assert.equal(comparer(n, q(40, 8, 9), q(40, 8, 8)), 1); assert.equal(comparer(n, q(40, 8, 8), q(40, 8, 8)), 0); assert.equal(comparer(n, q(40, 8, 8, 8, 8), q(40, 8, 8)), 0); });
 test('moyenne des repas : seulement les jours notés', () => { assert.equal(moyenneRepas([{ kcal: 0, prot: 0, repas: 0 }]), null); assert.deepEqual(moyenneRepas([{ kcal: 3000, prot: 150, repas: 4 }, { kcal: 2000, prot: 100, repas: 3 }, { kcal: 0, prot: 0, repas: 0 }]), { jours: 2, repas: 7, kcal: 2500, prot: 125 }); });
 test('échauffement : 5 minutes pour chaque séance', () => { for (const [k, l] of Object.entries(ETAPES)) assert.equal(l.reduce((t, e) => t + e.s, 0), 300, k); for (const id of Object.keys(SEANCES)) assert.ok(ETAPES[id[0]]); });
 test('montée : 50 % × 8 puis 75 % × 4, au palier', () => {

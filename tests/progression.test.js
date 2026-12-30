@@ -34,8 +34,12 @@ test('assisté : valeurs exactes avec un palier de 5 kg', () => {
 });
 test('toutes les séries en haut : on augmente', () => assert.equal(c({ historique: [h(40, [12, 12, 12])] }).charge, 42.5));
 test('une seule série en haut ne suffit pas', () => { const r = c({ historique: [h(40, [12, 12, 11])] }); assert.equal(r.charge, 40); assert.equal(r.reps, 12); });
-test('sous la fourchette : on allège', () => assert.equal(c({ historique: [h(40, [9, 8, 7])] }).charge, 37.5));
-test('sous la fourchette au plus petit palier : jamais 0 kg', () => assert.equal(c({ historique: [h(2.5, [6, 6, 6])] }).charge, 2.5));
+test('sous la fourchette : une séance ne change rien, deux de suite allègent', () => {
+  const u = c({ historique: [h(40, [9, 8, 7])] }); assert.equal(u.charge, 40); assert.equal(u.mot, 'Garde'); assert.deepEqual(u.cibles, [9, 8, 8]);
+  assert.equal(c({ historique: [h(40, [9, 8, 7]), h(40, [9, 9, 9])] }).charge, 40);
+  const d = c({ historique: [h(40, [9, 8, 7]), h(40, [8, 7, 7])] }); assert.equal(d.charge, 35); assert.equal(d.mot, 'Allège'); assert.match(d.raison, /Deux séances de suite/);
+});
+test('sous la fourchette au plus petit palier : jamais 0 kg', () => assert.equal(c({ historique: [h(2.5, [6, 6, 6]), h(2.5, [6, 6, 6])] }).charge, 2.5));
 test('3 séances sans progrès : -10 %', () => { const r = c({ historique: [h(40, [9, 9, 9]), h(40, [9, 9, 9]), h(40, [10, 9, 9])] }); assert.equal(r.charge, 35); assert.equal(r.reps, 8); });
 test('3 séances sans progrès, palier trop grand : charge gardée, bas de fourchette', () => {
   const r = c({ palier: 5, historique: [h(10, [9, 9, 9]), h(10, [9, 9, 9]), h(10, [9, 9, 9])] });
@@ -53,7 +57,7 @@ test('la semaine légère ne sert pas de référence ensuite', () => assert.equa
 test('assisté : la logique est inversée', () => {
   const a = o => c({ nom: 'Tractions assistées', ex: { series: 4, min: 6, max: 10, palier: 5 }, poidsCorps: 70, ...o });
   assert.equal(a({ historique: [h(30, [10, 10, 10, 10])] }).charge, 25);
-  assert.equal(a({ historique: [h(30, [6, 5, 5, 5])] }).charge, 35);
+  assert.equal(a({ historique: [h(30, [6, 5, 5, 5]), h(30, [6, 5, 5, 5])] }).charge, 35);
   assert.equal(a({ historique: [h(3, [10, 10])] }).charge, 0);
   assert.match(a({ historique: [h(0, [10, 10])] }).raison, /plus besoin/);
   assert.equal(a({ semaine: 7, historique: [h(30, [8, 8])] }).charge, 35);

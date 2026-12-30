@@ -1,5 +1,21 @@
 // Généré par outils/construire.mjs.
 export const VIDEOS = {
+  "crunch_poulie_haute-profil.jpg": {
+    "v": "eb6a9c9c",
+    "o": 23684
+  },
+  "crunch_poulie_haute-profil.mp4": {
+    "v": "f4cfc741",
+    "o": 160302
+  },
+  "crunch_poulie_haute-trois-quarts.jpg": {
+    "v": "52f98b7a",
+    "o": 27878
+  },
+  "crunch_poulie_haute-trois-quarts.mp4": {
+    "v": "d05e1a11",
+    "o": 208988
+  },
   "curl_incline_halteres-profil.jpg": {
     "v": "e5b2d6a3",
     "o": 24555
@@ -96,21 +112,53 @@ export const VIDEOS = {
     "v": "d331719b",
     "o": 261424
   },
+  "elevation_laterale_machine-face.jpg": {
+    "v": "6ff38ad6",
+    "o": 27126
+  },
+  "elevation_laterale_machine-face.mp4": {
+    "v": "4c15b0fd",
+    "o": 192797
+  },
+  "elevation_laterale_machine-trois-quarts.jpg": {
+    "v": "e333d71e",
+    "o": 31184
+  },
+  "elevation_laterale_machine-trois-quarts.mp4": {
+    "v": "4395cb6d",
+    "o": 255475
+  },
   "elevation_laterale_poulie-face.jpg": {
-    "v": "1ad104ff",
-    "o": 25363
+    "v": "cc892538",
+    "o": 31208
   },
   "elevation_laterale_poulie-face.mp4": {
-    "v": "cbe3c0aa",
-    "o": 142146
+    "v": "9735daa1",
+    "o": 176546
   },
   "elevation_laterale_poulie-trois-quarts.jpg": {
-    "v": "5b6061d6",
-    "o": 24685
+    "v": "2ef33197",
+    "o": 30409
   },
   "elevation_laterale_poulie-trois-quarts.mp4": {
-    "v": "ce23b428",
-    "o": 148286
+    "v": "025a873c",
+    "o": 184991
+  },
+  "extension_triceps_dessus-profil.jpg": {
+    "v": "2d3d34f2",
+    "o": 26377
+  },
+  "extension_triceps_dessus-profil.mp4": {
+    "v": "e95802fc",
+    "o": 144485
+  },
+  "extension_triceps_dessus-trois-quarts.jpg": {
+    "v": "29c1b8da",
+    "o": 30578
+  },
+  "extension_triceps_dessus-trois-quarts.mp4": {
+    "v": "59efcd7b",
+    "o": 180266
   },
   "hack_squat-profil.jpg": {
     "v": "94de7068",
@@ -127,6 +175,54 @@ export const VIDEOS = {
   "hack_squat-trois-quarts.mp4": {
     "v": "f6fa417e",
     "o": 237021
+  },
+  "leg_extension-profil.jpg": {
+    "v": "dbfb83ba",
+    "o": 27553
+  },
+  "leg_extension-profil.mp4": {
+    "v": "91001dc5",
+    "o": 149820
+  },
+  "leg_extension-trois-quarts.jpg": {
+    "v": "44deb715",
+    "o": 33450
+  },
+  "leg_extension-trois-quarts.mp4": {
+    "v": "4f3f2bbb",
+    "o": 255717
+  },
+  "releve_genoux_suspendu-profil.jpg": {
+    "v": "ed44d5d0",
+    "o": 24972
+  },
+  "releve_genoux_suspendu-profil.mp4": {
+    "v": "41178c70",
+    "o": 174814
+  },
+  "releve_genoux_suspendu-trois-quarts.jpg": {
+    "v": "f2ddf654",
+    "o": 29006
+  },
+  "releve_genoux_suspendu-trois-quarts.mp4": {
+    "v": "faca3176",
+    "o": 195246
+  },
+  "rowing_appui_poitrine-dos.jpg": {
+    "v": "3c5252c8",
+    "o": 30646
+  },
+  "rowing_appui_poitrine-dos.mp4": {
+    "v": "2b532523",
+    "o": 227321
+  },
+  "rowing_appui_poitrine-profil.jpg": {
+    "v": "7baa52c3",
+    "o": 25693
+  },
+  "rowing_appui_poitrine-profil.mp4": {
+    "v": "88561394",
+    "o": 193331
   },
   "tirage_vertical_neutre-dos.jpg": {
     "v": "efecbf5f",

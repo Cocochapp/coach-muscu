@@ -10,7 +10,7 @@ Tableau écrit par `tests/e2e/5-fonctions.mjs`. Gestes comptés depuis l’ouver
 | Commencer la séance | Aujourd’hui | 1 | réussi |
 | Consigne de la semaine, échauffement, sécurité | Aujourd’hui | 1 | réussi |
 | Prochain repas | Aujourd’hui | 1 | réussi |
-| Dernière fois, conseil du jour et raison | Série | 1 | réussi |
+| Séance précédente, objectif du jour et raison | Série | 1 | réussi |
 | Charge avec + et − | Série | 2 | réussi |
 | Reps avec + et − | Série | 2 | réussi |
 | Charge ou reps au clavier | Série | 2 | réussi |
@@ -87,9 +87,10 @@ Tableau écrit par `tests/e2e/5-fonctions.mjs`. Gestes comptés depuis l’ouver
 | Ancienne version | Progrès, Réglages | 2 | réussi |
 | S’échauffer, une étape par écran | Aujourd’hui | 1 | réussi |
 | Passer l’échauffement | Échauffement | 2 | réussi |
-| Bilan de la semaine | Progrès | 2 | réussi |
-| Énergie et douleur de la semaine | Progrès, Bilan de la semaine | 3 | réussi |
-| Copier pour mon coach | Progrès, Bilan de la semaine | 3 | réussi |
+| Ta semaine : décision, exercices, prochaines charges | Progrès | 2 | réussi |
+| Historique des ajustements du coach | Progrès | 2 | réussi |
+| Énergie et douleur de la semaine | Progrès, Ta semaine | 3 | réussi |
+| Copier pour mon coach | Progrès, Ta semaine | 3 | réussi |
 | Photos de progression | Progrès | 2 | réussi |
 | Prendre une photo avec le contour | Progrès, Photos | 3 | réussi |
 | Crédits | Progrès, Réglages | 3 | réussi |

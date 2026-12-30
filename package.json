@@ -6,7 +6,8 @@
     "build": "node outils/construire.mjs",
     "test": "node --test tests/*.test.js",
     "e2e": "node tests/e2e/lancer.mjs",
-    "prive": "node outils/confidentialite.mjs"
+    "prive": "node outils/confidentialite.mjs",
+    "simuler": "node tests/simulation/simuler.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.1"

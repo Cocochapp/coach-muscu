@@ -27,7 +27,7 @@ const CLE = /^s-\d{4}-\d{2}-\d{2}-(\w+)$/, cleOk = x => { const m = CLE.exec(x);
 const ECRANS = {
   jour: { f: S.jour, o: 'jour', corps: 1 }, choisir: { f: S.choisir, o: 'jour' }, serie: { f: () => S.serie(), o: 'jour', nu: 1, corps: 1 }, seance: { f: () => S.seance(), o: 'jour' },
   passee: { f: x => cleOk(x) && S.seance(x), o: 'progres' }, corriger: { f: x => cleOk(x) && S.serie(x), o: 'progres', nu: 1, corps: 1 }, bilan: { f: x => cleOk(x) && S.bilan(x), o: 'jour' },
-  echauffement: { f: Ec.echauffement, o: 'jour', nu: 1, corps: 1, apres: Ec.apresEchauffement }, dimanche: { f: B.bilanSemaine, o: 'progres' }, photos: { f: Ph.photos, o: 'progres', apres: Ph.apresPhotos }, pose: { f: Ph.pose, o: 'progres', nu: 1, corps: 1, apres: Ph.apresPose },
+  echauffement: { f: Ec.echauffement, o: 'jour', nu: 1, corps: 1, apres: Ec.apresEchauffement }, dimanche: { f: B.bilanSemaine, o: 'progres' }, ajustements: { f: B.historiqueAjustements, o: 'progres' }, photos: { f: Ph.photos, o: 'progres', apres: Ph.apresPhotos }, pose: { f: Ph.pose, o: 'progres', nu: 1, corps: 1, apres: Ph.apresPose },
   bibliotheque: { f: F.bibliotheque, o: 'progres' }, fiche: { f: F.fiche, o: 'progres', corps: 1, apres: F.apresFiche },
   repas: { f: Rp.repas, o: 'repas', clair: 1, apres: Rp.apresRepas }, plats: { f: Rp.plats, o: 'repas', clair: 1 }, plat: { f: Rp.plat, o: 'repas', clair: 1 }, remplacer: { f: Rp.remplacer, o: 'repas', clair: 1 }, courses: { f: Rp.courses_, o: 'repas', clair: 1 }, cuisine: { f: Rp.cuisine, o: 'repas', clair: 1, nu: 1, apres: Rp.apresCuisine },
   progres: { f: P.progres, o: 'progres', apres: P.dessiner }, charges: { f: P.charges, o: 'progres', apres: P.dessiner }, records: { f: P.records, o: 'progres' }, poids: { f: P.poids, o: 'progres', apres: P.dessiner }, muscles: { f: P.parMuscle, o: 'progres' }, historique: { f: P.historique, o: 'progres' },
@@ -161,7 +161,7 @@ rendre();
 Me.verifier().then(Me.peindre);
 if (!APERCU) installerHorsLigne(async q => {
   if (q === 'maj') return annoncer('Une nouvelle version est prête.', '<button data-a="maj">Installer</button>');
-  if (!horsLigne.pret) return; if (app.ecran === 'reglages') rendre();
+  if (!horsLigne.pret) return; if (app.ecran === 'reglages' && !$('#texte')?.value) rendre(); // jamais pendant qu'un texte est collé
   if (!meta().horsLigneVu) { await poserMeta({ horsLigneVu: 1 }); annoncer('Coach marche maintenant sans réseau.'); }
 });
 document.documentElement.dataset.pret = 1;

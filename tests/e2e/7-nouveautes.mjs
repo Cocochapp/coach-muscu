@@ -26,13 +26,13 @@ async function echauffementVide() {
 }
 /* ---------- bilan ---------- */
 async function bilan() {
-  const t = await telephone(); await t.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await t.page.goto(s.url); const D = faussesDonnees(SEANCES), hier = Object.keys(D).filter(k => k.startsWith('s-')).at(-1), lundi = await t.page.evaluate(async d => (await import('./js/logique/dates.js')).lundi(d), hier.slice(2, 12));
+  const t = await telephone(); await t.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); await t.page.goto(s.url); const D = faussesDonnees(SEANCES), [lundi, dimanche] = await t.page.evaluate(async () => { const m = await import('./js/logique/dates.js'), l = m.decaler(m.lundi(m.iso()), -7); return [l, m.decaler(l, 6)]; }), hier = Object.keys(D).filter(k => k.startsWith('s-') && k.slice(2, 12) <= dimanche).at(-1);
   D['f-' + hier.slice(2, 12)] = { e: { 0: 1, 1: 1, 2: 1, 3: 1 }, p: {}, t: 1 }; D['p-' + lundi] = { plan: ['p1', 'u1', 'l', '', 'p2', 'u2', ''], ping: [0, 0, 1, 0, 0, 3, 0], t: 1 }; await t.importer(D);
   await t.vers('#progres'); await t.page.click('.rangs a[href="#dimanche"]'); if (!(await t.texte('.tete p')).includes(+lundi.slice(8))) await t.page.click('[data-a=bilan-semaine]');
-  const x = await t.texte('.semaine-bilan'); v(['Calories par jour', 'Protéines par jour', 'Tendance', 'Ton énergie', 'match'].every(m => x.includes(m)), 'séances, repas, poids, ping, questions'); await t.photo('72-bilan', true); v(!(await t.deborde()).length && !(await t.petits()).length, 'rien ne déborde, boutons assez grands');
+  const x = await t.texte('.semaine-bilan'); v(['kcal', 'de protéines par jour', 'Tendance', 'Ton énergie', 'match', 'Prochaine'].every(m => x.includes(m)), 'séances, repas, poids, ping, questions'); await t.photo('72-bilan', true); v(!(await t.deborde()).length && !(await t.petits()).length, 'rien ne déborde, boutons assez grands');
   await t.page.click('[data-c=e][data-v="4"]'); await t.page.click('[data-c=z][data-v=genou]'); await t.page.click('[data-c=n][data-v="2"]'); const b = (await t.base())['b-' + lundi]; v(b.e === 4 && b.z === 'genou' && b.n === 2, 'réponses gardées');
   const dehors = []; t.page.on('request', q => dehors.push(q.url())); await t.page.click('[data-a=copier-bilan]'); const c = await t.page.evaluate(() => navigator.clipboard.readText()); v(!dehors.length, 'aucune requête en copiant'); fs.writeFileSync('captures/bilan.txt', c);
-  const n = Object.values(D).filter(y => y.ex && y.d >= lundi).flatMap(y => y.ex.flatMap(z => z.s)).length, lignes = c.split('\n').filter(l => l.includes(', prévu ')).reduce((a, l) => a + l.split(' : ')[1].split(' ; ').length, 0); v(n === lignes && c.includes('Énergie : 4 sur 5') && c.includes('genou, intensité moyenne'), `texte complet : ${lignes} séries sur ${n}`);
+  const n = Object.values(D).filter(y => y.ex && y.d >= lundi && y.d <= dimanche).flatMap(y => y.ex.flatMap(z => z.s)).length, lignes = c.split('\n').filter(l => l.includes(', prévu ') && !l.includes(' : pas fait')).reduce((a, l) => a + l.split(' : ')[1].split(' ; ').length, 0); v(n === lignes && c.includes('Énergie : 4 sur 5') && c.includes('genou, 2 sur 10'), `texte complet : ${lignes} séries sur ${n}`);
   v(!t.erreurs.length, 'aucune erreur ' + t.erreurs.join('|')); await t.nav.close();
 }
 /* ---------- photos ---------- */

@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '7efa1b7d9e';
+const VERSION = '04a2877d74';
 const FICHIERS = [
   "./",
   "ancienne/css/app.css",
@@ -39,6 +39,7 @@ const FICHIERS = [
   "icones/icone-192.png",
   "icones/icone-512.png",
   "icones/repos.jpg",
+  "js/ajustements.js",
   "js/appareil.js",
   "js/coach/accueil.js",
   "js/coach/app.js",
@@ -61,11 +62,14 @@ const FICHIERS = [
   "js/data/plats.js",
   "js/data/programme.js",
   "js/data/recettes.js",
+  "js/data/regles.js",
   "js/data/technique.js",
   "js/data/videos.js",
   "js/dessin.js",
   "js/logique/bilan.js",
   "js/logique/calories.js",
+  "js/logique/coach.js",
+  "js/logique/conseil.js",
   "js/logique/dates.js",
   "js/logique/echauffement.js",
   "js/logique/minuteur.js",
