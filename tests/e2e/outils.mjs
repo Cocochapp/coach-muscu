@@ -16,7 +16,7 @@ export async function serveur(lire = f => fs.promises.readFile(path.join(docs, f
   });
   s.lire = lire;
   await new Promise(ok => s.listen(0, '127.0.0.1', ok));
-  return { url: process.env.URL_TEST || `http://127.0.0.1:${s.address().port}/coach-muscu/`, demandes, servir: l => { s.lire = l; }, fermer: () => { s.closeAllConnections(); s.close(); } };
+  return { url: process.env.URL_TEST || `http://127.0.0.1:${s.address().port}/coach-muscu/${process.env.SOUS_DOSSIER || ""}`, demandes, servir: l => { s.lire = l; }, fermer: () => { s.closeAllConnections(); s.close(); } };
 }
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 export async function telephone({ moteur = process.env.MOTEUR || 'edge', installe = true, theme = 'light', hauteur = 844, ua = UA } = {}) {
@@ -29,13 +29,13 @@ export async function telephone({ moteur = process.env.MOTEUR || 'edge', install
   page.on('pageerror', e => erreurs.push(e.message)); page.on('console', m => m.type() === 'error' && erreurs.push(m.text()));
   const photo = (n, tout) => page.screenshot({ path: path.join(captures, n + '.png'), fullPage: !!tout, animations: 'disabled' });
   /** Ce qui sort de l'écran, hors bandes qui défilent. */
-  const deborde = () => page.evaluate(() => { const l = document.documentElement.clientWidth; return [...document.querySelectorAll('#page *, #pied *, #chrono .dessous *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > l + 1 || r.left < -1) && !e.closest('.puces,.series,.plats,.jours,svg,.commandes,.trace,.corps,.barre.cuit,.photo,.cache'); }).map(e => e.className || e.tagName); });
+  const deborde = () => page.evaluate(() => { const l = document.documentElement.clientWidth; return [...document.querySelectorAll('#page *, #pied *, #chrono .dessous *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > l + 1 || r.left < -1) && !e.closest('.puces,.series,.plats,.jours,svg,.commandes,.trace,.corps,.barre.cuit,.photo,.cache,.eau,.compare,.scene'); }).map(e => e.className || e.tagName); });
   /** Boutons et liens visibles de moins de 44 px. */
   const petits = () => page.evaluate(() => [...document.querySelectorAll('button, a[href], select, summary, label.coche')].filter(e => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.eau,.avis') && (r.height < 43.5 || r.width < 30); }).map(e => `${e.innerText.slice(0, 20)} ${Math.round(e.getBoundingClientRect().height)}`));
   const vers = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForFunction(x => { const v = decodeURIComponent(location.hash); return v === x || v === decodeURIComponent(x); }, h); await page.waitForTimeout(150); };
   const importer = async R => { await vers('#reglages'); await page.click('[data-a=coller]'); await page.fill('#texte', JSON.stringify(R)); await page.click('[data-a=importer]'); const k = Object.keys(R).at(-1); for (let i = 0; !(await base())[k]; i++) { if (i > 200) throw new Error('import raté'); await page.waitForTimeout(50); } await page.waitForTimeout(150); };
   const texte = async q => (await page.locator(q).first().evaluate(e => e.classList.contains('n') ? e.dataset.t : e.innerText)).replace(/\u00a0|\u202f/g, ' ');
-  const base = (nom = 'coach') => page.evaluate(n => new Promise(ok => { const q = indexedDB.open(n); q.onsuccess = () => { const o = q.result.transaction('r').objectStore('r'), k = o.getAllKeys(), w = o.getAll(); w.onsuccess = () => { q.result.close(); ok(Object.fromEntries(k.result.map((c, i) => [c, w.result[i]]))); }; }; }), nom);
+  const base = (nom = process.env.BASE_TEST || 'coach') => page.evaluate(n => new Promise(ok => { const q = indexedDB.open(n); q.onsuccess = () => { const o = q.result.transaction('r').objectStore('r'), k = o.getAllKeys(), w = o.getAll(); w.onsuccess = () => { q.result.close(); ok(Object.fromEntries(k.result.map((c, i) => [c, w.result[i]]))); }; }; }), nom);
   return { nav, ctx, page, erreurs, photo, deborde, petits, vers, importer, texte, base };
 }
 /** Ancienne sauvegarde fictive : 5 semaines de séances et de pesées. Aucune donnée réelle. */

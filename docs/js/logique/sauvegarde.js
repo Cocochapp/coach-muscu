@@ -7,9 +7,12 @@ import { ALIMENTS } from '../data/aliments.js';
 import { MENUS, PAR_ID } from '../data/plats.js';
 import { OBJECTIF_BASE, OBJECTIF_MIN, OBJECTIF_MAX } from './calories.js';
 import { estDate } from './dates.js';
+import { relireRessenti } from './bilan.js';
+import { photosValides } from './photosCorps.js';
 
 export const FORMAT = 'coach-2';
-export const exporter = R => JSON.stringify({ format: FORMAT, le: new Date().toISOString(), R });
+/** photos : seulement si la personne a dit oui. */
+export const exporter = (R, photos) => JSON.stringify({ format: FORMAT, le: new Date().toISOString(), R, ...(photos?.length ? { photos } : {}) });
 
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 const nb = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
@@ -67,13 +70,14 @@ function reglages(v) {
 }
 function verifier(k, v) {
   if (!obj(v)) return null;
-  if (v.del) return /^[swfcp]-[\w-]+$/.test(k) ? { del: 1 } : null;
+  if (v.del) return /^[swfcpb]-[\w-]+$/.test(k) ? { del: 1 } : null;
   if (k === 'cfg') return reglages(v);
   if (k[0] === 's') return seance(k, v);
   const d = k.slice(2);
-  if (!/^[wfcp]-/.test(k) || !estDate(d)) return null;
+  if (!/^[wfcpb]-/.test(k) || !estDate(d)) return null;
   if (k[0] === 'w') return nb(v.v, 35, 200) ? { v: v.v } : null;
   if (k[0] === 'f') return repas(v);
+  if (k[0] === 'b') return relireRessenti(v);
   if (k[0] === 'c') return obj(v.b) ? { b: Object.fromEntries(Object.entries(v.b).filter(([a]) => Object.hasOwn(ALIMENTS, a)).map(([a, x]) => [a, x ? 1 : 0])) } : null;
   return plan(v.plan) && ping(v.ping) ? { plan: plan(v.plan), ping: ping(v.ping) } : null;
 }
@@ -89,8 +93,9 @@ export function lire(texte) {
     const p = verifier(k, v);
     if (p) ok[k] = { ...p, t: nb(v.t, 1, 1e14) ? v.t : 1 }; else ignores++;
   }
-  if (!Object.keys(ok).length) throw new Error('Aucune donnée reconnue dans ce texte.');
-  return { donnees: ok, ignores };
+  const photos = obj(j.R) ? photosValides(j.photos) : [];
+  if (!Object.keys(ok).length && !photos.length) throw new Error('Aucune donnée reconnue dans ce texte.');
+  return { donnees: ok, ignores, photos };
 }
 
 /**

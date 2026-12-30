@@ -1,0 +1,15 @@
+// Mise à jour depuis la refonte déjà en ligne : historique, repas, séance ouverte avec chrono. Rien ne doit bouger.
+import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { serveur, telephone, faussesDonnees, verifier as v } from './outils.mjs'; import { SEANCES } from '../../docs/js/data/programme.js';
+const racine = fileURLToPath(new URL('../../', import.meta.url)), REF = process.env.REFONTE || 'a98f1f6', docs = f => fs.promises.readFile(path.join(racine, 'docs', f));
+const s = await serveur(async f => execFileSync('git', ['show', `${REF}:docs/${f}`], { cwd: racine, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] })), t = await telephone(), { page } = t, sans = ({ meta, ...r }) => JSON.stringify(r);
+await page.goto(s.url); await t.importer(faussesDonnees(SEANCES, 'p1')); await page.waitForFunction(() => navigator.serviceWorker.controller); await t.vers('#jour'); v(!await page.isVisible('[data-a=echauffer]'), 'version en ligne : sans échauffement');
+await page.click('.lancer .fort'); await page.click('.bas .fort'); await page.waitForSelector('#chrono:not([hidden])'); await page.click('.dessous [data-a=passer]'); await page.waitForTimeout(500); await page.click('[data-pas="w,1"]'); await page.waitForTimeout(200); const avant = await t.base();
+v(Object.values(avant).some(x => x.cours && x.ex[0].b && x.ex[0].s[0].ok), 'séance ouverte : une série faite, une saisie commencée');
+s.servir(docs); await page.reload(); await page.waitForSelector('[data-a=maj]'); await Promise.all([page.waitForEvent('load'), page.click('[data-a=maj]')]); await page.waitForSelector('html[data-pret]'); await page.waitForTimeout(500);
+const apres = await t.base(); v(sans(apres) === sans(avant), `${Object.keys(avant).length - 1} éléments identiques après « Installer »`); v(apres.meta.actif.cle === avant.meta.actif.cle, 'séance toujours en cours');
+await t.vers('#jour'); v((await t.texte('.lancer')).startsWith('Reprendre, série 2'), await t.texte('.lancer')); v(!await page.isVisible('[data-a=echauffer]'), 'pas d’échauffement proposé en pleine séance'); await page.click('.lancer .fort'); await page.click('.bas .fort'); await page.waitForTimeout(600); v(Object.values(await t.base()).find(x => x.cours).ex[0].s.filter(y => y.ok).length === 2, 'série suivante validée');
+await t.vers('#dimanche'); v((await t.texte('.semaine-bilan')).includes('Calories par jour'), 'bilan ouvert sur les anciennes données'); await t.vers('#reglages');
+// L'ancienne version lit la même base, avec les nouvelles réponses dedans.
+await t.vers('#dimanche'); await page.click('[data-c=e][data-v="3"]'); const b = await t.base(); await page.goto(s.url + 'ancienne/'); await page.waitForTimeout(1200); v(sans(await t.base()) === sans(b), 'ancienne version : tout est encore là, réponses du bilan comprises');
+const e = t.erreurs.filter(x => !/404/.test(x)); v(!e.length, 'aucune erreur ' + e.join('|')); await t.nav.close(); s.fermer();

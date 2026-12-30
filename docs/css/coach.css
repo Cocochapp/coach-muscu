@@ -224,5 +224,33 @@ body.clair .fort{background:var(--encre);color:var(--fond)}
 body:not(.clair) .demande{background:#17191c}
 #annonce{position:fixed;z-index:30;left:16px;right:16px;top:calc(var(--haut) + 10px);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:18px;background:var(--encre);color:var(--fond);font-weight:700;font-size:16px}#annonce button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:var(--fond);color:var(--encre);font-weight:800}
 #dit{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* bilan de la semaine */
+.chiffres .moyen{font-size:42px;font-stretch:108%}.semaine-bilan .records a{min-height:44px;display:flex;align-items:center;flex:1}
+.reponses{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.reponses button{flex:1 0 auto;min-height:50px;min-width:54px;padding:0 16px;border-radius:16px;background:var(--touche);font-weight:700;font-size:17px}.reponses [aria-pressed=true]{background:var(--c);color:var(--fond)}
+.legende{display:flex;justify-content:space-between;color:var(--gris);font-size:15px}.semaine-bilan>.fort{margin-top:34px}
+
+/* échauffement */
+.lancer .simple{margin:0 0 10px}.avec-chaud .liste{padding-bottom:170px}
+.echauf{position:relative;height:calc(100dvh - var(--pied));overflow:hidden;background:var(--fond);color:var(--c)}
+.echauf .apres{min-height:164px}.echauf .conseil{display:block;margin-top:10px;font-size:18px;font-weight:600;line-height:1.3}.echauf .dessous .conseil{color:var(--encre)}
+.echauf .deux .large{flex:2}.echauf.montee .deux button:last-child{background:var(--c);color:var(--fond)}
+.monte{display:flex;flex-direction:column;align-items:center;gap:16px}.monte .n{font-size:min(38vw,30dvh)!important}.monte small{font-size:24px;font-weight:700}.monte.mots{font-size:min(17vw,70px);font-weight:900;font-stretch:112%;letter-spacing:-.05em;line-height:.92;text-align:center}
+
+/* photos de progression */
+.compare{position:relative;aspect-ratio:3/4;margin:0 -20px 10px;overflow:hidden;background:var(--touche);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.compare img:not([src]){visibility:hidden}
+.compare .gauche{position:absolute;inset:0;overflow:hidden;will-change:transform}.compare .manche{position:absolute;inset:0;pointer-events:none;will-change:transform}
+.compare .manche::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:4px;background:var(--c)}.compare .manche::after{content:"";position:absolute;left:-22px;top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;background:var(--c)}
+.compare.vide{aspect-ratio:1;display:grid;place-items:center;padding:24px}.compare.vide .pose{height:100%;max-height:300px}
+.pose{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linejoin:round}
+.avantapres{display:grid;gap:10px;margin-top:12px}.avantapres label{display:flex;align-items:center;gap:12px;font-weight:700}.avantapres span{flex:none;width:54px}.avantapres select{flex:1;min-width:0}
+.photos .fort{display:grid}
+.pose-ecran{position:relative;height:calc(100dvh - var(--pied));display:flex;flex-direction:column;overflow:hidden;background:var(--fond);padding-top:calc(var(--haut) + 52px)}
+.scene{position:relative;flex:0 1 auto;min-height:0;aspect-ratio:3/4;max-width:100%;margin:0 auto;overflow:hidden;background:var(--touche);touch-action:none;height:calc(100dvh - var(--pied) - var(--haut) - 260px);max-height:133.34vw}
+.scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.scene img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none}
+.scene .pose{position:absolute;inset:4% 0;width:100%;height:92%;pointer-events:none;stroke:#fff;opacity:.85}
+.rebours{position:absolute;inset:0;display:grid;place-items:center;font-size:min(50vw,200px);font-weight:900;font-stretch:112%;letter-spacing:-.05em;color:var(--c);pointer-events:none}
+.bas-pose{margin-top:auto;padding:12px 20px calc(var(--bas) + 4px)}.bas-pose p{font-size:16px;font-weight:600;line-height:1.3;margin-bottom:10px}.bas-pose .gestes{justify-content:space-between}.bas-pose label.lien{cursor:pointer}
+.cadre{padding-top:calc(var(--haut) + 8px)}.datephoto{display:flex;align-items:center;gap:12px;font-weight:600}.datephoto input{flex:1;min-width:0;min-height:46px}
 @media (max-height:720px){.regle{height:66px}.rond{width:56px;height:56px}.valeur .n{font-size:58px}.valeur .n[data-l="4"]{font-size:50px}.valeur .n[data-l="5"]{font-size:44px}.info h1{font-size:21px}.info p{font-size:15px}.info .ou{font-size:16px;margin-top:3px}.series{margin-top:6px}.aide{margin-top:5px;font-size:14px}.serie .fort{min-height:56px}.serie .bas .gestes .lien{min-height:44px;font-size:16px}.jour .corps{min-height:220px}.cuve{min-height:150px}.plats h2{font-size:30px;margin-top:10px}.plats p{margin:5px 20px 8px}.plats .fort{min-height:54px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

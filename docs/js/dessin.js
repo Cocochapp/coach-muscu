@@ -46,6 +46,13 @@ export function corps(principaux, secondaires) {
   return `<svg class="corps" viewBox="0 0 190 226" aria-hidden="true">${fig(FACE, 48)}${fig(DOS, 142)}<text x="48" y="224">face</text><text x="142" y="224">dos</text></svg>`;
 }
 
+/** Contour à suivre pour garder la même pose d'une photo à l'autre. */
+const PROFIL = 'M-2 4C-10 4 -11 12 -10 18C-10 23 -6 26 -3 26C-3 32 -13 38 -14 50C-15 62 -9 70 -9 80C-9 92 -11 98 -11 110C-12 130 -8 146 -7 158C-7 176 -6 190 -5 203C-9 207 -15 208 -16 213L8 213C9 207 5 206 5 200C7 190 11 180 8 168C6 160 6 152 9 134C12 122 15 116 14 106C13 96 6 92 7 82C8 70 14 62 13 48C12 38 6 34 6 27C9 23 9 18 9 14C9 8 5 4 -2 4ZM1 46C-4 58 -3 72 0 84C-3 96 -6 104 -5 114';
+export function silhouette(vue) {
+  const demi = SILHOUETTE.replace('M0 30V4', 'M0 4').replace(/z$/, '');
+  return `<svg class="pose" viewBox="-56 -4 112 224" aria-hidden="true">${vue === 'profil' ? `<path d="${PROFIL}"/>` : `<path d="${demi}"/><path d="${demi}" transform="scale(-1 1)"/>`}</svg>`;
+}
+
 const T = d => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const IC = {
   seance: T('<path d="M8 12h8M5 6v12M8 4v16M16 4v16M19 6v12M2.5 10v4M21.5 10v4"/>'),

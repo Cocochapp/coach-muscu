@@ -85,11 +85,19 @@ Tableau écrit par `tests/e2e/5-fonctions.mjs`. Gestes comptés depuis l’ouver
 | Programme : total de 84 séries et séries par muscle | Progrès, Programme | 2 | réussi |
 | Programme d’origine | Progrès, Programme | 3 | réussi |
 | Ancienne version | Progrès, Réglages | 2 | réussi |
+| S’échauffer, une étape par écran | Aujourd’hui | 1 | réussi |
+| Passer l’échauffement | Échauffement | 2 | réussi |
+| Bilan de la semaine | Progrès | 2 | réussi |
+| Énergie et douleur de la semaine | Progrès, Bilan de la semaine | 3 | réussi |
+| Copier pour mon coach | Progrès, Bilan de la semaine | 3 | réussi |
+| Photos de progression | Progrès | 2 | réussi |
+| Prendre une photo avec le contour | Progrès, Photos | 3 | réussi |
 | Crédits | Progrès, Réglages | 3 | réussi |
 | Installation expliquée, essai sans installer | Premier lancement | 1 | réussi (2-minuit) |
 | Poids de départ, récupérer ses données | Premier lancement | 1 | réussi (1-seance) |
 | Bouton « Installer » d’une mise à jour | Partout, en haut | 1 | réussi (4-maj) |
 | Fonctionnement sans réseau | Partout | 0 | réussi (4-maj) |
+| Comparer avant et après, supprimer, inclure ou non dans la sauvegarde | Progrès, Photos | 2 | réussi (7-nouveautes) |
 | Alerte de match | Aujourd’hui | 0 | réussi (2-minuit) |
 | Rappel de sauvegarde | Aujourd’hui | 0 | réussi (2-minuit) |
 | Aide au verrouillage de l’écran | Aujourd’hui | 0 | réussi (2-minuit) |

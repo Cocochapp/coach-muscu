@@ -85,9 +85,16 @@ const F = [
   ['Programme : total de 84 séries et séries par muscle', 'Progrès, Programme', [P, H('programme')], dit('.page', '84 séries par semaine', 'Pectoraux')],
   ['Programme d’origine', 'Progrès, Programme', [P, H('programme'), '.toute .nomex'], async t => { await t.page.click('[data-c=series][data-s="1"]'); await t.page.click('[data-a=prog-origine]'); await t.page.click('dialog .fort'); await t.page.waitForTimeout(150); return !Object.keys((await t.base()).cfg.prog).length; }],
   ['Ancienne version', 'Progrès, Réglages', [P, H('reglages')], vu('a[href$="/ancienne/"]')],
+  ['S’échauffer, une étape par écran', 'Aujourd’hui', ['[data-a=echauffer]'], dit('.echauf .dessous', 'Étape 1 sur 7')],
+  ['Passer l’échauffement', 'Échauffement', ['[data-a=echauffer]', '.dessous [data-a=ech-passer]'], vu('.serie')],
+  ['Bilan de la semaine', 'Progrès', [P, H('dimanche')], dit('.page', 'Calories par jour', 'Ping', 'Ton énergie')],
+  ['Énergie et douleur de la semaine', 'Progrès, Bilan de la semaine', [P, H('dimanche'), '[data-c=e][data-v="3"]'], b(x => Object.entries(x).some(([k, y]) => k.startsWith('b-') && y.e === 3))],
+  ['Copier pour mon coach', 'Progrès, Bilan de la semaine', [P, H('dimanche'), '[data-a=copier-bilan]'], vu('#annonce')],
+  ['Photos de progression', 'Progrès', [P, H('photos')], dit('.page', 'Face', 'Profil', 'Dos')],
+  ['Prendre une photo avec le contour', 'Progrès, Photos', [P, H('photos'), '.photos .fort'], vu('.scene .pose')],
   ['Crédits', 'Progrès, Réglages', [P, H('reglages'), 'a[href="#credits"]'], dit('.page', 'Pexels')],
 ];
-const AILLEURS = [['Installation expliquée, essai sans installer', 'Premier lancement', 1, '2-minuit'], ['Poids de départ, récupérer ses données', 'Premier lancement', 1, '1-seance'], ['Bouton « Installer » d’une mise à jour', 'Partout, en haut', 1, '4-maj'], ['Fonctionnement sans réseau', 'Partout', 0, '4-maj'], ['Alerte de match', 'Aujourd’hui', 0, '2-minuit'], ['Rappel de sauvegarde', 'Aujourd’hui', 0, '2-minuit'], ['Aide au verrouillage de l’écran', 'Aujourd’hui', 0, '2-minuit'], ['Bip de fin de repos, minuteur juste après une veille', 'Partout', 0, '1-seance'], ['Barre de séance sur tous les écrans', 'Partout', 1, '1-seance'], ['Semaine légère, première fois, semaines 1 et 2', 'Série', 1, 'progression.test'], ['Séance ouverte depuis la veille', 'Aujourd’hui', 0, '2-minuit']];
+const AILLEURS = [['Installation expliquée, essai sans installer', 'Premier lancement', 1, '2-minuit'], ['Poids de départ, récupérer ses données', 'Premier lancement', 1, '1-seance'], ['Bouton « Installer » d’une mise à jour', 'Partout, en haut', 1, '4-maj'], ['Fonctionnement sans réseau', 'Partout', 0, '4-maj'], ['Comparer avant et après, supprimer, inclure ou non dans la sauvegarde', 'Progrès, Photos', 2, '7-nouveautes'], ['Alerte de match', 'Aujourd’hui', 0, '2-minuit'], ['Rappel de sauvegarde', 'Aujourd’hui', 0, '2-minuit'], ['Aide au verrouillage de l’écran', 'Aujourd’hui', 0, '2-minuit'], ['Bip de fin de repos, minuteur juste après une veille', 'Partout', 0, '1-seance'], ['Barre de séance sur tous les écrans', 'Partout', 1, '1-seance'], ['Semaine légère, première fois, semaines 1 et 2', 'Série', 1, 'progression.test'], ['Séance ouverte depuis la veille', 'Aujourd’hui', 0, '2-minuit']];
 const s = await serveur(), lot = 4, res = [], D = faussesDonnees(SEANCES, 'l');
 async function ouvrier(k) {
   const t = await telephone(); await t.page.goto(s.url); await t.importer(D).catch(async () => { throw new Error('import'); }); await t.vers('#jour'); const depart = await t.base();

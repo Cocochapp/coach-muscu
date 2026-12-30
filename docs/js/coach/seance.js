@@ -13,6 +13,9 @@ import { barre } from '../dessin.js';
 import * as E from './encours.js';
 import * as C from './chrono.js';
 import { photo, prochainRepas } from './repas.js';
+import { enPause } from './echauffement.js';
+import { bilanAttendu } from './bilan.js';
+import { photosAttendues } from './corps.js';
 import { app, $, calme, SOUPLE, esc, lien, gros, kilos, pluriel, couleur, nom, nombre, rouler, mannequin, demander, annoncer, etiquette, tete, repos, RACINE, dire } from './base.js';
 
 export const etat = { ordre: false };
@@ -47,6 +50,8 @@ function avis(d) {
   if (m) a.push(`<p>${m} <a href="#semaine">Voir la semaine</a></p>`);
   if (d.type === 'cours' && d.s.d !== iso()) a.push(`<p>Cette séance date du ${dateCourte(d.s.d)}. Elle garde sa date. ${etiquette('La terminer', 'finir')}</p>`);
   if (M.sauvegardeEnRetard()) a.push('<p>Ta sauvegarde date de plus d’une semaine. <a href="#reglages">Sauvegarder</a></p>');
+  if (bilanAttendu()) a.push('<p>C’est dimanche. <a href="#dimanche">Faire le bilan de la semaine</a></p>');
+  if (photosAttendues()) a.push(`<p>Ta dernière photo a un mois. <a href="#photos">Prendre mes photos</a> ou ${etiquette('plus tard', 'photos-tard')}</p>`);
   if (veille.etat === 'impossible' && !M.metaVeille()) a.push(`<p>Ton iPhone ne laisse pas Coach garder l’écran allumé. Ouvre Réglages, Luminosité et affichage, Verrouillage automatique, et choisis 5 minutes. Le repos restera juste, même après un verrouillage. ${etiquette('J’ai compris', 'veille-vue')}</p>`);
   return a.length ? `<div class="avis">${a.join('')}</div>` : '';
 }
@@ -70,11 +75,12 @@ export function jour() {
     ${etiquette('Faire une séance quand même', 'choisir', '', 'simple')}${suiteRepas()}</section>`;
   const s = d.s, i = Math.max(0, d.e ? d.e.i : s.ex.findIndex((_, k) => !M.complet(s, k))), n = totalSeries(s), aujourdhui = s.d === iso();
   const bouton = d.type === 'cours' ? `<button class="fort" data-a="reprendre">Reprendre, ${E.titreSerie(d.e)}</button>` : d.type === 'faite' ? `<a class="fort" href="${lien('bilan', d.cle)}">Voir le bilan</a>` : `<button class="fort" data-a="commencer" data-id="${d.id}">${n ? 'Continuer' : 'Commencer'}</button>`;
-  return `<section class="jour">${mannequin(s.ex[i].n)}<h1 class="enorme">${SEANCES[d.id].nom}</h1>
+  const chaud = d.type === 'prete' && !n ? etiquette(enPause(d.id) ? 'Reprendre l’échauffement' : 'S’échauffer d’abord, 5 min', 'echauffer', `data-id="${d.id}"`, 'simple') : '';
+  return `<section class="jour ${chaud ? 'avec-chaud' : ''}">${mannequin(s.ex[i].n)}<h1 class="enorme">${SEANCES[d.id].nom}</h1>
     <p class="duree">${d.type === 'faite' ? `Terminée, ${pluriel(n, 'série')}` : `${dureeEstimee(s.ex.map(x => x.p), s.wk)} min`}<span>Semaine ${s.wk} sur 12${aujourdhui ? '' : `, séance du ${dateCourte(s.d)}`}</span></p>
-    ${exercices(d)}<div class="lancer">${bouton}</div>
+    ${exercices(d)}<div class="lancer">${chaud}${bouton}</div>
     <div class="options">${etiquette('Choisir une autre séance', 'choisir')}${d.type === 'cours' ? etiquette('Terminer la séance', 'finir') : d.type === 'faite' ? etiquette('Reprendre cette séance', 'commencer', `data-id="${d.id}"`) : ''}</div>${avis(d)}
-    <details><summary>Consigne de la semaine et échauffement</summary><p>${consigneSemaine(s.wk).texte}</p><p>Avant de commencer : 5 minutes de cardio doux, puis 2 séries légères du premier exercice.</p><p>Douleur vive dans une articulation, ou douleur du dos qui descend dans la jambe : arrête l’exercice et consulte si ça dure.</p></details>
+    <details><summary>Consigne de la semaine et échauffement</summary><p>${consigneSemaine(s.wk).texte}</p><p>Avant de commencer : l’échauffement guidé, ou 5 minutes de cardio doux puis 2 séries légères du premier exercice.</p><p>Douleur vive dans une articulation, ou douleur du dos qui descend dans la jambe : arrête l’exercice et consulte si ça dure.</p></details>
     ${suiteRepas()}</section>`;
 }
 export function choisir() {

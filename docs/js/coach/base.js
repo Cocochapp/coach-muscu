@@ -5,7 +5,8 @@ import { muscles } from '../logique/programme.js';
 import { fr } from '../logique/nombres.js';
 import { corps } from '../dessin.js';
 
-export const RACINE = new URL('../../', import.meta.url).href;
+/** L'aperçu est servi depuis un sous-dossier, mais partage les images et les vidéos. */
+export const RACINE = globalThis.COACH_RACINE || new URL('../../', import.meta.url).href;
 export const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const SOUPLE = 'cubic-bezier(.25,.9,.3,1)';

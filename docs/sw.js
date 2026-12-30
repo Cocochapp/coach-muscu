@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '0adf4cd576';
+const VERSION = '7efa1b7d9e';
 const FICHIERS = [
   "./",
   "ancienne/css/app.css",
@@ -43,7 +43,10 @@ const FICHIERS = [
   "js/coach/accueil.js",
   "js/coach/app.js",
   "js/coach/base.js",
+  "js/coach/bilan.js",
   "js/coach/chrono.js",
+  "js/coach/corps.js",
+  "js/coach/echauffement.js",
   "js/coach/encours.js",
   "js/coach/fiches.js",
   "js/coach/medias.js",
@@ -61,16 +64,20 @@ const FICHIERS = [
   "js/data/technique.js",
   "js/data/videos.js",
   "js/dessin.js",
+  "js/logique/bilan.js",
   "js/logique/calories.js",
   "js/logique/dates.js",
+  "js/logique/echauffement.js",
   "js/logique/minuteur.js",
   "js/logique/nombres.js",
+  "js/logique/photosCorps.js",
   "js/logique/programme.js",
   "js/logique/progression.js",
   "js/logique/sauvegarde.js",
   "js/logique/semaine.js",
   "js/logique/suivi.js",
   "js/modele.js",
+  "js/photosCorps.js",
   "js/stockage.js",
   "manifest.webmanifest",
   "polices/archivo.woff2"

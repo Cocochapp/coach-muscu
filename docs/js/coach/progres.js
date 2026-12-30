@@ -15,7 +15,8 @@ import { courbe } from '../dessin.js';
 import * as E from './encours.js';
 import { blocMedias } from './medias.js';
 import { reglerKcal } from './repas.js';
-import { app, $, calme, esc, lien, gros, kilos, nom, pluriel, demander, annoncer, etiquette, tete, rang, puces, repos, mots, simple } from './base.js';
+import { resume } from './corps.js';
+import { app, $, calme, esc, lien, gros, kilos, nom, pluriel, demander, annoncer, etiquette, tete, rang, puces, repos, mots, simple, RACINE } from './base.js';
 
 export const etat = { muscles: null, semaine: null, ouvert: -1, q: '', m: '', coller: false };
 const valeur = (n, y) => E.enTexte(n, y, kilos);
@@ -46,7 +47,7 @@ export function progres() {
   const s = M.seances(), p = M.pesees(), k = cle(s, p), t = tendance(p), n = k.v?.n || faits(s)[0], w = M.semaineActuelle();
   const c = n ? trace(points(n, s), { titre: n, unite: estPoidsDuCorps(n) ? 'reps' : 'kg', haut: 290 }) : p.length ? trace(p.map(x => ({ d: x.d, v: x.v, texte: `${dateCourte(x.d)} : ${kilos(x.v)} kg` })), { titre: 'Poids du corps', haut: 290 }) : '';
   return `<section class="page progres"><h1 class="cle">${k.t}</h1><p class="ou">${n && k.v ? `<a href="${lien('charges', n)}">${nom(k.sous)}</a>` : nom(k.sous)}</p>${c}
-    <ul class="rangs">${rang('#charges', 'Charges et répétitions', '', 'Semaine par semaine')}${rang('#records', 'Records', String(faits(s).length || ''))}${rang('#poids', 'Poids du corps', p.length ? `${kilos(p.at(-1).v)} kg` : '', t == null ? 'Ajouter une pesée' : `${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine`)}${rang('#muscles', 'Séries par muscle')}${rang('#historique', 'Historique', String(s.length || ''), 'Ouvrir, corriger, ajouter une séance')}
+    <ul class="rangs">${rang('#dimanche', 'Bilan de la semaine', '', 'Résumé, énergie, texte pour ton coach')}${rang('#photos', 'Photos de progression', '', resume())}${rang('#charges', 'Charges et répétitions', '', 'Semaine par semaine')}${rang('#records', 'Records', String(faits(s).length || ''))}${rang('#poids', 'Poids du corps', p.length ? `${kilos(p.at(-1).v)} kg` : '', t == null ? 'Ajouter une pesée' : `${t < 0 ? '−' : '+'}${Math.round(Math.abs(t) * 100) * 10} g par semaine`)}${rang('#muscles', 'Séries par muscle')}${rang('#historique', 'Historique', String(s.length || ''), 'Ouvrir, corriger, ajouter une séance')}
     ${rang('#semaine', 'Ma semaine et mon ping')}${rang('#douze', 'Les 12 semaines', `Semaine ${w}`)}${rang('#programme', 'Modifier le programme', `${totalProgramme(M.programme())} séries`)}${rang('#paliers', 'Paliers de charge')}${rang('#bibliotheque', 'Fiches d’exercices', String(Object.keys(FICHES).length))}${rang('#reglages', 'Sauvegarde et réglages', '', meta().sauvegarde ? `Sauvegardé le ${jourMois(iso(new Date(meta().sauvegarde)))}` : 'Aucune sauvegarde pour l’instant')}</ul></section>`;
 }
 export function charges(x) {
@@ -138,12 +139,12 @@ export function paliers() {
 /* ---------- réglages ---------- */
 export function reglages() {
   const m = meta(), th = m.theme || 'auto', etats = [horsLigne.pret ? 'Utilisable sans réseau' : 'Pas encore prêt sans réseau. Garde l’app ouverte avec du réseau.', estInstallee() ? 'Installée sur l’écran d’accueil' : 'Ouverte dans le navigateur, pas encore installée', { impossible: 'Écran allumé impossible ici. Règle le verrouillage automatique sur 5 minutes.', actif: 'Écran gardé allumé pendant la séance', inconnu: 'Écran allumé : vérifié à ta première séance' }[veille.etat]];
-  return `<section class="page">${tete('Sauvegarde et réglages')}<h2>Sauvegarde</h2><p>Tes données sont uniquement sur ce téléphone. ${m.sauvegarde ? `Dernière sauvegarde : ${dateCourte(iso(new Date(m.sauvegarde)))}.` : 'Aucune sauvegarde pour l’instant.'}</p><button class="fort" data-a="exporter">Sauvegarder dans un fichier</button><p class="gris">Choisis « Enregistrer dans Fichiers ». Coach te le rappelle chaque semaine.</p>
+  return `<section class="page">${tete('Sauvegarde et réglages')}<h2>Sauvegarde</h2><p>Tes données et tes photos sont uniquement sur ce téléphone. ${m.sauvegarde ? `Dernière sauvegarde : ${dateCourte(iso(new Date(m.sauvegarde)))}.` : 'Aucune sauvegarde pour l’instant.'}</p><button class="fort" data-a="exporter">Sauvegarder dans un fichier</button><p class="gris">Choisis « Enregistrer dans Fichiers ». Coach te le rappelle chaque semaine.</p>
     <h2>Récupérer des données</h2><label class="simple" for="fichier">Ouvrir un fichier de sauvegarde</label><input type="file" id="fichier" class="cache" accept=".json,.txt,application/json,text/plain">${etiquette('Coller le texte de l’ancienne version', 'coller', `aria-expanded="${etat.coller}"`, 'simple')}${etat.coller ? '<textarea id="texte" rows="5" placeholder="Colle ici le texte de « Copier mes données »" aria-label="Texte à importer"></textarea><button class="fort" data-a="importer">Importer ce texte</button>' : ''}<p class="gris">Rien n’est effacé : pour chaque élément, la version la plus récente est gardée.</p>
     <h2>Photos et animations</h2><div class="bloc-medias">${blocMedias()}</div>
     <h2>Apparence</h2>${puces([['auto', 'Repas clairs'], ['sombre', 'Tout sombre'], ['clair', 'Tout clair']], th, 'theme', 't')}
     <h2>État de l’app</h2>${etats.map(t => `<p>${t}</p>`).join('')}
-    <h2>Ancienne version</h2><p>Elle reste disponible et utilise les mêmes données. ${m.copie ? `Une copie de tes données a été faite avant la nouvelle version, le ${dateCourte(iso(new Date(m.copie)))}.` : ''}</p><a class="simple" href="${new URL('../../ancienne/', import.meta.url).href}">Ouvrir l’ancienne version</a>${m.copie ? etiquette('Récupérer la copie d’avant', 'copie-avant', '', 'simple') : ''}
+    <h2>Ancienne version</h2><p>Elle reste disponible et utilise les mêmes données. ${m.copie ? `Une copie de tes données a été faite avant la nouvelle version, le ${dateCourte(iso(new Date(m.copie)))}.` : ''}</p><a class="simple" href="${RACINE}ancienne/">Ouvrir l’ancienne version</a>${m.copie ? etiquette('Récupérer la copie d’avant', 'copie-avant', '', 'simple') : ''}
     <p class="gris">Ces conseils visent un sportif en bonne santé. Les calories sont des estimations : ta balance a le dernier mot.</p><a class="lien" href="#credits">Crédits des photos</a></section>`;
 }
 

@@ -13,6 +13,10 @@ import * as Rp from './repas.js';
 import * as P from './progres.js';
 import * as F from './fiches.js';
 import * as Me from './medias.js';
+import * as B from './bilan.js';
+import * as Ec from './echauffement.js';
+import * as Ph from './corps.js';
+import { chargerPhotos, photosCorps, photosAExporter, recevoirPhotos } from '../photosCorps.js';
 import * as A from './accueil.js';
 import { app, $, couleur, brancher, annoncer, demander, typo, REPOS } from './base.js';
 
@@ -23,6 +27,7 @@ const CLE = /^s-\d{4}-\d{2}-\d{2}-(\w+)$/, cleOk = x => { const m = CLE.exec(x);
 const ECRANS = {
   jour: { f: S.jour, o: 'jour', corps: 1 }, choisir: { f: S.choisir, o: 'jour' }, serie: { f: () => S.serie(), o: 'jour', nu: 1, corps: 1 }, seance: { f: () => S.seance(), o: 'jour' },
   passee: { f: x => cleOk(x) && S.seance(x), o: 'progres' }, corriger: { f: x => cleOk(x) && S.serie(x), o: 'progres', nu: 1, corps: 1 }, bilan: { f: x => cleOk(x) && S.bilan(x), o: 'jour' },
+  echauffement: { f: Ec.echauffement, o: 'jour', nu: 1, corps: 1, apres: Ec.apresEchauffement }, dimanche: { f: B.bilanSemaine, o: 'progres' }, photos: { f: Ph.photos, o: 'progres', apres: Ph.apresPhotos }, pose: { f: Ph.pose, o: 'progres', nu: 1, corps: 1, apres: Ph.apresPose },
   bibliotheque: { f: F.bibliotheque, o: 'progres' }, fiche: { f: F.fiche, o: 'progres', corps: 1, apres: F.apresFiche },
   repas: { f: Rp.repas, o: 'repas', clair: 1, apres: Rp.apresRepas }, plats: { f: Rp.plats, o: 'repas', clair: 1 }, plat: { f: Rp.plat, o: 'repas', clair: 1 }, remplacer: { f: Rp.remplacer, o: 'repas', clair: 1 }, courses: { f: Rp.courses_, o: 'repas', clair: 1 }, cuisine: { f: Rp.cuisine, o: 'repas', clair: 1, nu: 1, apres: Rp.apresCuisine },
   progres: { f: P.progres, o: 'progres', apres: P.dessiner }, charges: { f: P.charges, o: 'progres', apres: P.dessiner }, records: { f: P.records, o: 'progres' }, poids: { f: P.poids, o: 'progres', apres: P.dessiner }, muscles: { f: P.parMuscle, o: 'progres' }, historique: { f: P.historique, o: 'progres' },
@@ -45,6 +50,7 @@ export function rendre(haut = false) {
   let [v, x] = route(); const garde = !estInstallee() && estIOS && !sansInstaller && !APERCU ? A.installer : !meta().accueil && v !== 'reglages' ? A.poidsDepart : null;
   if (garde) { app.ecran = 'accueil'; app.arg = ''; habiller('accueil', ''); page.innerHTML = typo(garde()); nav.hidden = true; document.body.classList.add('nu'); C.presenter('accueil'); return; }
   const avant = app.ecran + '/' + app.arg, neuf = avant !== v + '/' + x, e = ECRANS[v], ancien = app.ecran;
+  if (ancien === 'pose' && neuf) Ph.quitter(); if (ancien !== 'dimanche' && v === 'dimanche') B.remettre();
   app.ecran = v; app.arg = x; habiller(v, x);
   const y = scrollY, corps = !neuf && (v === 'serie' || v === 'corriger') && $('.corps', page);
   const s = corps && S.visee(); // même exercice : la vidéo continue, seul le bas change
@@ -58,7 +64,7 @@ export function rendre(haut = false) {
   nav.innerHTML = ONGLETS.map(([id, n]) => `<a href="#${id}" ${id === e.o ? 'aria-current="page"' : ''}>${n}</a>`).join('');
   if (neuf && ancien) { page.firstElementChild.classList.add('entre'); page.focus({ preventScroll: true }); }
   scrollTo(0, haut === true ? 0 : neuf ? defil[v + '/' + x] || 0 : y);
-  garderEcran(!!E.enCours() || v === 'cuisine'); C.presenter(v);
+  garderEcran(!!E.enCours() || v === 'cuisine' || v === 'echauffement' || v === 'pose'); C.presenter(v);
 }
 /** Le nom de la séance prend toute la largeur. */
 function titre() { const h = $('.jour h1', page); if (!h) return; const f = () => { h.style.fontSize = '100px'; h.style.fontSize = Math.min(150, 100 * (page.clientWidth - 36) / h.offsetWidth) + 'px'; }; f(); document.fonts?.ready.then(f); }
@@ -72,21 +78,27 @@ Object.assign(app, { rendre, aller, retour });
 /* ---------- données ---------- */
 async function importer(texte) {
   try {
-    const { donnees, ignores } = lire(texte), { nouveaux, deja } = fusionner(R, donnees), n = Object.keys(nouveaux).length; if (!await ecrire(nouveaux)) return;
-    await poserMeta({ accueil: 1, premier: meta().premier || Date.now() }); P.etat.coller = false; rendre();
-    annoncer(`${n} éléments récupérés${deja ? `, ${deja} déjà à jour` : ''}${ignores ? `, ${ignores} illisibles` : ''}.`);
+    const { donnees, ignores, photos } = lire(texte), { nouveaux, deja } = fusionner(R, donnees), n = Object.keys(nouveaux).length; if (!await ecrire(nouveaux)) return;
+    await poserMeta({ accueil: 1, premier: meta().premier || Date.now() }); P.etat.coller = false; const np = photos.length ? await recevoirPhotos(photos) : 0; rendre();
+    annoncer(`${n} éléments récupérés${np ? `, ${np} photos` : ''}${deja ? `, ${deja} déjà à jour` : ''}${ignores ? `, ${ignores} illisibles` : ''}.`);
   } catch (e) { annoncer(e.message); }
 }
+let prete = null; // fichier déjà fait, si l'iPhone redemande un toucher avant d'ouvrir le partage
 async function sauvegarder() {
-  const nom = `sauvegarde-coach-${iso()}.json`, f = new File([exporter(aExporter())], nom, { type: 'application/json' });
+  const nom = `sauvegarde-coach-${iso()}.json`, n = photosCorps().length; let photos = null;
+  if (!prete && n) {
+    const r = await demander('Inclure tes photos ?', `Tu as ${n} photo${n > 1 ? 's' : ''} de progression. Dans le fichier, elles sont lisibles par toute personne qui l’ouvre.`, [['non', 'Sauvegarder sans les photos', 'fort'], ['oui', 'Sauvegarder avec les photos']]); if (!r) return;
+    if (r === 'oui') photos = await photosAExporter();
+  }
+  const f = prete || new File([exporter(aExporter(), photos)], nom, { type: 'application/json' }); prete = null;
   try {
     if (estIOS && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
     await poserMeta({ sauvegarde: Date.now() }); rendre(); annoncer('Sauvegarde créée.');
-  } catch (e) { if (e.name !== 'AbortError') annoncer('La sauvegarde n’a pas pu être créée. Réessaie.'); }
+  } catch (e) { if (e.name === 'NotAllowedError') { prete = f; return annoncer('Le fichier est prêt.', '<button data-a="exporter">Enregistrer</button>'); } if (e.name !== 'AbortError') annoncer('La sauvegarde n’a pas pu être créée. Réessaie.'); }
 }
 const ACTIONS = {
-  ...S.ACTIONS, ...Rp.ACTIONS, ...P.ACTIONS, ...F.ACTIONS, ...Me.ACTIONS, retour,
+  ...S.ACTIONS, ...Rp.ACTIONS, ...P.ACTIONS, ...F.ACTIONS, ...Me.ACTIONS, ...B.ACTIONS, ...Ec.ACTIONS, ...Ph.ACTIONS, retour,
   'sans-installer': () => { sansInstaller = true; rendre(); }, recuperer: () => aller('#reglages'), maj: mettreAJour,
   exporter: sauvegarder, importer: () => importer($('#texte').value), theme: async d => { await poserMeta({ theme: d.t }); rendre(); },
   'copie-avant': async () => {
@@ -99,7 +111,7 @@ const FORMULAIRES = {
   ...P.FORMULAIRES,
   async depart() { const v = lireNombre($('#depart').value); if (!v || v < 35 || v > 200) return annoncer('Indique un poids entre 35 et 200 kg.'); if (await M.poser('w-' + iso(), { v })) { await poserMeta({ accueil: 1, premier: Date.now() }); aller('#jour', true); scrollTo(0, 0); } },
 };
-const CHANGEMENTS = { ...Rp.CHANGEMENTS, ...P.CHANGEMENTS };
+const CHANGEMENTS = { ...Rp.CHANGEMENTS, ...P.CHANGEMENTS, ...Ph.CHANGEMENTS };
 
 /* ---------- gestes ---------- */
 let occupe = false;
@@ -115,7 +127,7 @@ document.addEventListener('submit', ev => { ev.preventDefault(); document.active
 document.addEventListener('change', async ev => {
   const t = ev.target, d = t.dataset, k = Object.keys(d).find(x => CHANGEMENTS[x]);
   if (k) return CHANGEMENTS[k](t, d);
-  if (t.id === 'debut') { await M.regler({ start: t.value }); rendre(); } else if (t.id === 'exo') aller('#charges/' + encodeURIComponent(t.value), true); else if (t.id === 'fichier' && t.files[0]) importer(await t.files[0].text());
+  if (t.id === 'debut') { await M.regler({ start: t.value }); rendre(); } else if (t.id === 'exo') aller('#charges/' + encodeURIComponent(t.value), true); else if (t.id === 'fichier' && t.files[0]) importer(await t.files[0].text()); else if (t.id === 'fichier-photo' && t.files[0]) Ph.choisirFichier(t.files[0]);
 });
 document.addEventListener('input', ev => {
   const t = ev.target; if (t.id === 'prog-cherche') { P.etat.q = t.value; $('#prog-liste').innerHTML = P.listeProg(app.arg); } else if (t.id === 'recherche') { F.filtre.q = t.value; $('#resultats').innerHTML = F.resultats(); }
@@ -143,7 +155,7 @@ history.scrollRestoration = 'manual';
 /** L'onglet choisi d'une rangée qui défile reste visible. */
 new MutationObserver(() => page.querySelectorAll('.puces [aria-pressed=true]').forEach(b => { const p = b.parentElement, x = b.offsetLeft - p.offsetLeft; if (x < p.scrollLeft || x + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = x - 20; })).observe(page, { childList: true });
 surErreur(() => annoncer('Enregistrement impossible sur ce téléphone. Vérifie l’espace libre, puis rouvre Coach.'));
-await charger(); await repecher(); if (await copierAvant().catch(e => console.warn('Copie impossible', e))) history.replaceState(null, '', location.pathname); // les adresses de l'ancienne version n'ont plus le même sens
+await charger(); await chargerPhotos(); await repecher(); if (await copierAvant().catch(e => console.warn('Copie impossible', e))) history.replaceState(null, '', location.pathname); // les adresses de l'ancienne version n'ont plus le même sens
 for (const k of cles('s-')) if (R[k].cours) await E.nettoyer(k);
 rendre();
 Me.verifier().then(Me.peindre);

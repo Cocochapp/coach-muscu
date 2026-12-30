@@ -55,7 +55,13 @@ export const FICHES = {
 
 // Animations disponibles : { 'Nom': { id, vues: ['face', 'profil'] } }. Une fiche sans animation s'affiche sans vidéo.
 export const ANIMATIONS = {
-  'Hack squat': { id: 'hack_squat', vues: ['profil', 'trois-quarts'] },
-  'Tirage vertical prise neutre': { id: 'tirage_vertical_neutre', vues: ['dos', 'trois-quarts'] },
+  'Développé incliné machine': { id: 'developpe_incline_machine', vues: ['trois-quarts', 'profil'] },
+  'Développé couché haltères': { id: 'developpe_couche_halteres', vues: ['trois-quarts', 'profil'] },
   'Élévation latérale poulie': { id: 'elevation_laterale_poulie', vues: ['face', 'trois-quarts'] },
+  'Tirage vertical prise neutre': { id: 'tirage_vertical_neutre', vues: ['dos', 'trois-quarts'] },
+  'Curl poulie basse': { id: 'curl_poulie_basse', vues: ['trois-quarts', 'profil'] },
+  'Hack squat': { id: 'hack_squat', vues: ['profil', 'trois-quarts'] },
+  'Développé épaules haltères': { id: 'developpe_epaules_halteres', vues: ['trois-quarts', 'dos'] },
+  'Développé incliné haltères': { id: 'developpe_incline_halteres', vues: ['trois-quarts', 'profil'] },
+  'Curl incliné haltères': { id: 'curl_incline_halteres', vues: ['profil', 'trois-quarts'] },
 };
