@@ -16,7 +16,7 @@ export function semaineProgramme(debut, jour) {
   return s <= 12 ? s : (s - 4) % 9 + 4;
 }
 export const consigneSemaine = s => SEMAINES.find(p => s >= p.de && s <= p.a);
-export const nbSeries = (n, s) => s === 1 ? 2 : s === 2 ? Math.min(3, n) : s === 7 ? Math.ceil(n / 2) : n;
+export const nbSeries = (n, s) => s === 1 ? Math.min(2, n) : s === 2 ? Math.min(3, n) : s === 7 ? Math.ceil(n / 2) : n;
 
 /** Palier par défaut : 2 kg aux haltères, 5 kg d'aide, sinon celui du programme. */
 export const palierDefaut = (nom, ex) => estHaltere(nom) ? 2 : estAssiste(nom) ? 5 : ex.palier;

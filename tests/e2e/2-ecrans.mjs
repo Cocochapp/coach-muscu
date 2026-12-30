@@ -1,10 +1,10 @@
 // import de l'ancienne version, tous les écrans en clair et en sombre.
 import { serveur, telephone, faussesDonnees, verifier as v } from './outils.mjs';
-import { SEANCES } from '../../docs/js/data/programme.js';
+import { SEANCES_V1 } from '../../docs/js/data/ancien.js';
 const s = await serveur();
 await Promise.all(['light', 'dark'].map(async theme => {
   const { nav, page, erreurs, photo, deborde } = await telephone({ theme }), T = theme[0]; await page.goto(s.url);
-  await page.click('[data-a=recuperer]'); await page.click('[data-a=coller]'); await page.fill('#texte', JSON.stringify(faussesDonnees(SEANCES))); await page.click('[data-a=importer]');
+  await page.click('[data-a=recuperer]'); await page.click('[data-a=coller]'); await page.fill('#texte', JSON.stringify(faussesDonnees(SEANCES_V1))); await page.click('[data-a=importer]');
   await page.waitForFunction(() => document.querySelector('#annonce').textContent.includes('récupérés')); await page.waitForTimeout(3800);
   const voir = async (h, n, tout = true) => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(250); await photo(`${T}-${n}`, tout); const d = await deborde(); v(!d.length, `${T} ${n} tient dans 390 px ${d}`); };
   await voir('#seance', 'seance', false); await page.click('.titre'); await page.click('[data-id=l]'); await page.click('.valider'); await page.waitForTimeout(500); await photo(`${T}-legs`); await photo(`${T}-legs-tout`, true);

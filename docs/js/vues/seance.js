@@ -4,6 +4,7 @@ import { consigneSemaine, estAssiste, estPoidsDuCorps } from '../logique/progres
 import { faites, volume, totalSeries, recordsBattus, duree } from '../logique/suivi.js';
 import { iso, dateCourte } from '../logique/dates.js';
 import { fr, milliers } from '../logique/nombres.js';
+import { dureeEstimee, propose } from '../logique/programme.js';
 import * as M from '../modele.js';
 import { lireCle } from '../stockage.js';
 import { veille, horsLigne } from '../appareil.js';
@@ -30,7 +31,7 @@ export function ouvrir(cle) {
 const etats = s => s.ex.map((_, i) => M.complet(s, i) ? 'fait' : i === etat.i ? 'cours' : '');
 
 function choix(s) {
-  return `<div class="choix">${Object.entries(SEANCES).map(([id, x]) => `<button data-a="choisir" data-id="${id}" ${id === s.id ? 'aria-current="true"' : ''}><b>${x.nom}</b><span>${x.but}</span></button>`).join('')}</div>`;
+  return `<div class="choix">${Object.entries(M.programme()).map(([id, x]) => `<button data-a="choisir" data-id="${id}" ${id === s.id ? 'aria-current="true"' : ''}><b>${x.nom}</b><span>${x.but}<small>environ ${dureeEstimee(x.exercices, M.semaineActuelle())} min</small></span></button>`).join('')}</div>`;
 }
 export function bilan(s) {
   const avant = M.seances().filter(x => x.cle !== etat.cle && x.d <= s.d), rec = recordsBattus(s, avant);
@@ -52,7 +53,7 @@ function avis(s, passee) {
 }
 
 export function vue(passee) {
-  const s = M.ouvrirSeance(etat.cle), p = SEANCES[s.id], i = etat.i, ex = p.exercices[i], x = s.ex[i], nom = x.n;
+  const s = M.ouvrirSeance(etat.cle), p = SEANCES[s.id], i = etat.i, ex = M.prescrit(s, i), x = s.ex[i], nom = x.n;
   const fini = s.done && !etat.revoir, pdc = estPoidsDuCorps(nom), as = estAssiste(nom), N = M.nbPrevues(s, i), c = M.conseil(etat.cle, s, i);
   const faits = s.ex.filter((_, k) => M.complet(s, k)).length, corrige = !!x.s[etat.j]?.ok, nb = Math.max(N, x.s.length, etat.j + 1);
   const tete = `<header class="tete seance"><button class="titre" data-a="choix" aria-expanded="${etat.choix}" ${passee ? 'disabled' : ''}><h1>${p.nom}</h1>${passee ? '' : IC.bas}</button><p><b>${faits}/${s.ex.length}</b> · semaine ${s.wk}</p>${barre(etats(s), etat.nouveau)}</header>`;
@@ -63,7 +64,7 @@ export function vue(passee) {
   const dern = c.derniere && (pdc ? c.derniere.map(y => y.r).join(', ') + ' reps' : memeCharge ? `${fr(c.derniere[0].w)} kg × ${c.derniere.map(y => y.r).join(', ')}` : c.derniere.map(y => `${fr(y.w)} × ${y.r}`).join(', '));
   const html = `${tete}<main>${avis(s, passee)}
   <section class="exo" style="--c:${couleurDisque(i)}">
-    <div class="exo-t"><h2>${esc(nom)}</h2><a class="bouton" href="${lien('fiche', nom)}">Fiche</a></div>
+    <div class="exo-t"><h2>${esc(nom)}</h2>${propose(nom) ? `<a class="bouton" href="${lien('fiche', nom)}">Fiche</a>` : ''}</div>
     <p class="doux sous">${N} séries de ${ex.min} à ${ex.max} reps · repos ${repos(ex.repos)}</p>
     <div class="conseil">${c.derniere ? `<div><span>Dernière fois</span><b>${dern}</b></div><div><span>Aujourd’hui</span><b>${c.charge != null ? `${fr(c.charge)} kg${as ? ' d’aide' : ''} × ${c.reps}` : `${c.reps} reps`}</b></div>` : ''}${faites(x).length && c.derniere ? '' : `<p>${c.raison}</p>`}</div>
     <ol class="series">${Array.from({ length: nb }, (_, j) => { const y = x.s[j]; return `<li><button data-a="serie" data-j="${j}" class="${y?.ok ? 'ok' : ''}" ${j === etat.j ? 'aria-current="step"' : ''} aria-label="Série ${j + 1}${y?.ok ? ', faite' : ''}">${y?.ok ? `<b>${pdc ? y.r : fr(y.w)}</b><small>${pdc ? 'reps' : '× ' + y.r}</small>` : `<b>${j + 1}</b><small>${j === etat.j ? 'en cours' : 'à faire'}</small>`}</button></li>`; }).join('')}</ol>
@@ -73,11 +74,11 @@ export function vue(passee) {
     </div>
     ${as ? '<p class="doux">Ici, moins d’aide = plus dur.</p>' : ''}
     <div class="actions">${corrige ? '<button data-a="annuler">Annuler cette série</button>' : ''}
-      <button data-a="alternative">${nom === ex.nom ? `Machine prise<small>${esc(ex.alternative)}</small>` : `Revenir à<small>${esc(ex.nom)}</small>`}</button>
+      ${nom === ex.nom && !ex.alternative ? '' : `<button data-a="alternative">${nom === ex.nom ? `Machine prise<small>${esc(ex.alternative)}</small>` : `Revenir à<small>${esc(ex.nom)}</small>`}</button>`}
       ${pdc ? '' : `<button data-a="palier">Palier<small>${fr(M.palier(nom, ex))} kg</small></button>`}</div>
     ${etat.pal ? `<div class="info"><label for="pal"><b>Plus petit écart possible sur ta machine ou tes haltères</b></label><div class="ligne"><input id="pal" inputmode="decimal" autocomplete="off" value="${fr(M.palier(nom, ex))}"><span>kg</span><button class="fort" data-a="palier-ok">Garder</button></div></div>` : ''}
   </section>
-  <section><h3>La séance</h3>
+  <section><h3>La séance</h3><p class="doux">Environ ${dureeEstimee(s.ex.map(z => z.p), s.wk)} min avec l’échauffement</p>
     <ol class="liste">${s.ex.map((z, k) => `<li><button data-a="exo" data-i="${k}" ${k === i ? 'aria-current="true"' : ''}><i class="disque ${M.complet(s, k) ? 'ok' : ''}" style="--c:${couleurDisque(k)}"></i><span>${esc(z.n)}</span><b>${faites(z).length}/${M.nbPrevues(s, k)}</b></button></li>`).join('')}</ol>
     <p class="info"><b>Semaine ${s.wk}.</b> ${consigneSemaine(s.wk).texte}</p>
     <details><summary>Échauffement et sécurité</summary><p>Avant de commencer : 5 minutes de cardio doux, puis 2 séries légères du premier exercice. « En réserve » = les reps propres que tu pourrais encore faire.</p><p>Douleur vive dans une articulation, ou douleur du dos qui descend dans la jambe : arrête l’exercice et consulte si ça dure.</p></details>
@@ -102,12 +103,12 @@ export async function valider(passee) {
   etat.nouveau = plein ? i : -1;
   const suivant = plein ? [...s.ex.keys()].map(k => (i + 1 + k) % s.ex.length).find(k => !M.complet(s, k)) : i;
   viser(suivant ?? i);
-  return { ok: true, corrige, repos: SEANCES[s.id].exercices[i].repos, change: suivant !== i };
+  return { ok: true, corrige, repos: M.prescrit(s, i).repos, change: suivant !== i };
 }
 export async function annuler() { const s = M.ouvrirSeance(etat.cle); s.ex[etat.i].s[etat.j] = {}; await M.poser(etat.cle, s); viser(etat.i); }
 export async function alternative() {
-  const s = M.ouvrirSeance(etat.cle), x = s.ex[etat.i], ex = SEANCES[s.id].exercices[etat.i];
-  if (faites(x).length) return false;
+  const s = M.ouvrirSeance(etat.cle), x = s.ex[etat.i], ex = x.p;
+  if (faites(x).length || (x.n === ex.nom && !ex.alternative)) return false;
   x.n = x.n === ex.nom ? ex.alternative : ex.nom; x.s = [];
   await M.poser(etat.cle, s); viser(etat.i); return true;
 }

@@ -15,11 +15,12 @@ import * as F from './vues/fiches.js';
 import * as Rp from './vues/repas.js';
 import * as Su from './vues/suivi.js';
 import * as Se from './vues/semaine.js';
+import * as Pg from './vues/programme.js';
 import * as A from './vues/accueil.js';
 
 const $ = id => document.getElementById(id), page = $('page'), dock = $('dock'), nav = $('nav');
 const MENU = [['seance', 'Séance'], ['fiches', 'Fiches'], ['repas', 'Repas'], ['suivi', 'Suivi'], ['semaine', 'Semaine']];
-const PARENT = { fiche: 'fiches', plat: 'repas', remplacer: 'repas', passee: 'suivi' };
+const PARENT = { fiche: 'fiches', plat: 'repas', remplacer: 'repas', passee: 'suivi', programme: 'semaine' };
 let sansInstaller = false, jourAffiche = iso(), derniereVue = '';
 const defil = {};
 
@@ -39,6 +40,7 @@ function rendre() {
   else if (v === 'remplacer' && /^\d{4}-\d{2}-\d{2}_[0-3]$/.test(x)) html = Rp.remplacer(x);
   else if (v === 'suivi') html = Su.vue(x || 'poids');
   else if (v === 'semaine') html = Se.vue(x);
+  else if (v === 'programme') { const r = Pg.vue(x); html = r.html; bas = r.dock; }
   else {
     const p = v === 'passee' && /^s-\d{4}-\d{2}-\d{2}-\w+$/.test(x) && SEANCES[x.slice(13)];
     if (p) { if (S.etat.cle !== x) { S.ouvrir(x); S.etat.revoir = true; } } else if (!S.etat.cle || S.etat.passee) S.ouvrir(M.seanceDuJour());
@@ -110,18 +112,28 @@ async function sauvegarder() {
 }
 const basculer = (l, x) => l.includes(x) ? l.filter(y => y !== x) : [...l, x];
 
+const modifier = async fait => { await fait; Pg.etat.confirme = false; S.etat.cle = null; rendre(); };
+
 const ACTIONS = {
   retour: () => history.length > 1 ? history.back() : (location.hash = '#seance'),
   'sans-installer': () => { sansInstaller = true; rendre(); },
   recuperer: () => { location.hash = '#suivi/donnees'; },
   maj: mettreAJour,
+  // programme
+  'prog-ouvrir': d => { Pg.etat.ouvert = Pg.etat.ouvert === +d.i ? -1 : +d.i; rendre(); },
+  'prog-pas': d => modifier(Pg.pas(route()[1], +d.i, d.c, +d.s)),
+  'prog-bouger': d => modifier(Pg.bouger(route()[1], +d.i, +d.s)),
+  'prog-retirer': d => modifier(Pg.retirer(route()[1], +d.i)),
+  'prog-muscle': d => { Pg.etat.m = d.m; rendre(); },
+  'prog-prendre': async d => { await Pg.prendre(route()[1], d.n); S.etat.cle = null; history.back(); },
+  'prog-origine': async () => { if (!Pg.etat.confirme) { Pg.etat.confirme = true; return rendre(); } await modifier(M.programmeOrigine()); annoncer('Programme d’origine remis.'); },
   // séance
   choix: () => { S.etat.choix = !S.etat.choix; rendre(); },
   choisir: d => { S.ouvrir(`s-${iso()}-${d.id}`); S.etat.choix = false; rendre(); scrollTo(0, 0); },
   exo: d => { S.viser(+d.i); rendre(); scrollTo(0, 0); },
   serie: d => { S.viser(S.etat.i, +d.j); rendre(); },
   pas: d => {
-    const s = M.ouvrirSeance(S.etat.cle), n = s.ex[S.etat.i].n, pas = d.c === 'w' ? M.palier(n, SEANCES[s.id].exercices[S.etat.i]) : 1;
+    const s = M.ouvrirSeance(S.etat.cle), n = s.ex[S.etat.i].n, pas = d.c === 'w' ? M.palier(n, M.prescrit(s, S.etat.i)) : 1;
     S.etat[d.c] = Math.min(1999, Math.max(d.c === 'r' ? 1 : 0, Math.round(((S.etat[d.c] ?? 0) + d.s * pas) * 100) / 100));
     $(d.c === 'w' ? 'kg' : 'rp').value = fr(S.etat[d.c]);
   },
@@ -206,18 +218,20 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target
 document.addEventListener('input', ev => {
   const t = ev.target, c = t.dataset.champ;
   if (c) { const v = lireNombre(t.value); S.etat[c] = c === 'r' && v != null ? Math.round(v) : v; }
+  else if (t.id === 'prog-cherche') { Pg.etat.q = t.value; $('prog-liste').innerHTML = Pg.liste(route()[1]); }
   else if (t.id === 'recherche') { F.filtre.q = t.value; $('resultats').innerHTML = F.resultats(); }
 });
 document.addEventListener('change', async ev => {
   const t = ev.target, d = t.dataset;
   if (d.plan != null) changerSemaine('plan', +d.plan, t.value);
   else if (d.ping != null) changerSemaine('ping', +d.ping, +t.value);
+  else if (d.vers != null) modifier(Pg.envoyer(route()[1], +d.vers, t.value));
   else if (d.achat) { const k = 'c-' + d.lundi; await poser(k, { b: { ...lireCle(k)?.b, [d.achat]: t.checked ? 1 : 0 } }); }
   else if (t.id === 'debut') { await M.regler({ start: t.value }); if (!S.existe()) S.etat.cle = null; rendre(); }
   else if (t.id === 'exo') { Su.etat.exo = t.value; rendre(); }
   else if (t.id === 'fichier' && t.files[0]) importer(await t.files[0].text());
 });
-addEventListener('hashchange', () => { rendre(); const h = location.hash, a = PARENT[route()[0]]; scrollTo(0, a ? 0 : defil[h] || 0); derniereVue = h; });
+addEventListener('hashchange', () => { const x = route(); Pg.etat.confirme = false; if (x[0] !== 'programme' || x[1].split('/')[0] !== Pg.etat.id) { Pg.etat.ouvert = -1; Pg.etat.id = x[1].split('/')[0]; } rendre(); const h = location.hash, a = PARENT[route()[0]]; scrollTo(0, a ? 0 : defil[h] || 0); derniereVue = h; });
 addEventListener('scroll', () => { if (derniereVue === location.hash) defil[derniereVue] = scrollY; }, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;

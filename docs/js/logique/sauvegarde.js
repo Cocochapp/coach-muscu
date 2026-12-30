@@ -1,6 +1,8 @@
 // Lecture d'une sauvegarde, nouvelle ou ancienne (« Copier mes données »). Tout est vérifié avant d'entrer.
 import { SEANCES } from '../data/programme.js';
+import { SEANCES_V1 } from '../data/ancien.js';
 import { TECHNIQUE } from '../data/technique.js';
+import { connu, relire, relireProgramme } from './programme.js';
 import { ALIMENTS } from '../data/aliments.js';
 import { MENUS, PAR_ID } from '../data/plats.js';
 import { OBJECTIF_BASE, OBJECTIF_MIN, OBJECTIF_MAX } from './calories.js';
@@ -17,11 +19,14 @@ const ping = p => Array.isArray(p) && p.length === 7 ? p.map(x => [1, 2, 3].incl
 function seance(k, v) {
   const m = k.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/);
   if (!m || !estDate(m[1]) || !SEANCES[m[2]] || !Array.isArray(v.ex)) return null;
-  const prog = SEANCES[m[2]].exercices;
+  // Depuis le changement de programme, chaque exercice garde ce qui était prévu (p). Sans lui : premier programme.
+  const prevus = v.ex.slice(0, 20).map(x => obj(x) ? relire(x.p, connu) : null), nouveau = prevus.length && prevus.every(Boolean);
+  const prog = nouveau ? prevus : SEANCES_V1[m[2]].exercices;
   const o = { d: m[1], id: m[2], wk: nb(v.wk, 1, 12) ? v.wk : 1, ex: prog.map((e, i) => {
     const x = v.ex[i];
-    if (!obj(x) || !Object.hasOwn(TECHNIQUE, x.n)) return { n: e.nom, s: [] };
-    return { n: x.n, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
+    const p = nouveau ? { p: e } : {};
+    if (!obj(x) || !connu(x.n)) return { n: e.nom, s: [], ...p };
+    return { n: x.n, ...p, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
       if (!obj(y)) return {};
       const s = {};
       if (nb(y.w, 0, 2000)) s.w = y.w;
@@ -53,6 +58,7 @@ function reglages(v) {
   if (but) o.kcal = Math.max(OBJECTIF_MIN, Math.min(OBJECTIF_MAX, but));
   if (Array.isArray(v.fav)) o.fav = v.fav.filter(x => Object.hasOwn(PAR_ID, x));
   if (obj(v.pal)) o.pal = Object.fromEntries(Object.entries(v.pal).filter(([n, p]) => Object.hasOwn(TECHNIQUE, n) && nb(p, .25, 50)));
+  const prog = relireProgramme(v.prog); if (Object.keys(prog).length) o.prog = prog;
   return o;
 }
 function verifier(k, v) {

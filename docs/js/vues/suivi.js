@@ -1,10 +1,11 @@
 import { SEANCES } from '../data/programme.js';
-import { FICHES, MUSCLES } from '../data/fiches.js';
+import { MUSCLES } from '../data/fiches.js';
 import { tendance, avisPoids, totalSeries, volume, faites, meilleure, seriesParMuscle, semaines } from '../logique/suivi.js';
 import { estPoidsDuCorps, estAssiste } from '../logique/progression.js';
 import { OBJECTIF_MAX, OBJECTIF_MIN } from '../logique/calories.js';
 import { iso, dateCourte, jourMois, lundi, decaler } from '../logique/dates.js';
 import { fr, milliers } from '../logique/nombres.js';
+import { muscles } from '../logique/programme.js';
 import * as M from '../modele.js';
 import { meta } from '../stockage.js';
 import { blocVideos } from '../videos.js';
@@ -39,7 +40,7 @@ function charges() {
   <section><h3>Tes records</h3><ul class="hist">${noms.map(x => { let q; for (const z of s) for (const e of z.ex) if (e.n === x) { const m = meilleure(x, faites(e)); if (m && (!q || meilleure(x, [q.m, m]) === m && (m.w !== q.m.w || m.r !== q.m.r))) q = { m, d: z.d }; } return `<li><span>${esc(x)}<small>${jourMois(q.d)}</small></span><b>${valeur(x, q.m)}</b></li>`; }).join('')}</ul></section>`;
 }
 function hist() {
-  const s = M.seances(), l0 = etat.lundi || lundi(iso()), t = seriesParMuscle(s.filter(x => lundi(x.d) === l0), n => FICHES[n]), max = Math.max(10, ...Object.values(t));
+  const s = M.seances(), l0 = etat.lundi || lundi(iso()), t = seriesParMuscle(s.filter(x => lundi(x.d) === l0), muscles), max = Math.max(10, ...Object.values(t));
   return `<div class="jour"><button class="rond" data-a="semaine-m" data-n="-7" aria-label="Semaine précédente">${IC.retour}</button><b>${l0 === lundi(iso()) ? 'Cette semaine' : 'Semaine du ' + jourMois(l0)}</b><button class="rond" data-a="semaine-m" data-n="7" aria-label="Semaine suivante">${IC.suite}</button></div>
   <section><h3>Séries par muscle</h3>${Object.keys(t).length ? `<ul class="barres">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<li><span>${MUSCLES[m]}</span><i><u style="width:${n / max * 100}%"></u></i><b>${fr(n)}</b></li>`).join('')}</ul><p class="doux">Un muscle secondaire compte pour une demi-série.</p>` : '<p class="doux">Aucune série cette semaine.</p>'}</section>
   <section><h3>Tes séances</h3><ul class="hist">${s.slice(-60).reverse().map(x => `<li><a href="${lien('passee', x.cle)}"><span><strong>${SEANCES[x.id].nom}</strong> ${dateCourte(x.d)}<small>${totalSeries(x)} série${totalSeries(x) > 1 ? 's' : ''} · ${milliers(volume(x))} kg${x.min ? ` · ${x.min} min` : ''}</small></span></a>${suppr(x.cle)}</li>`).join('') || '<li class="doux">Aucune séance.</li>'}</ul></section>
