@@ -1,0 +1,9 @@
+# Fichiers personnels : jamais publiés
+coach-muscu-base.html
+.prive-termes.txt
+sauvegarde-coach*.json
+# Outils
+node_modules/
+captures/
+rendus/
+*.blend1

@@ -1,0 +1,100 @@
+// Lecture d'une sauvegarde, nouvelle ou ancienne (« Copier mes données »). Tout est vérifié avant d'entrer.
+import { SEANCES } from '../data/programme.js';
+import { TECHNIQUE } from '../data/technique.js';
+import { ALIMENTS } from '../data/aliments.js';
+import { MENUS, PAR_ID } from '../data/plats.js';
+import { OBJECTIF_BASE, OBJECTIF_MIN, OBJECTIF_MAX } from './calories.js';
+import { estDate } from './dates.js';
+
+export const FORMAT = 'coach-2';
+export const exporter = R => JSON.stringify({ format: FORMAT, le: new Date().toISOString(), R });
+
+const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+const nb = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
+const plan = p => Array.isArray(p) && p.length === 7 ? p.map(x => SEANCES[x] ? x : '') : null;
+const ping = p => Array.isArray(p) && p.length === 7 ? p.map(x => [1, 2, 3].includes(+x) ? +x : 0) : null;
+
+function seance(k, v) {
+  const m = k.match(/^s-(\d{4}-\d{2}-\d{2})-(\w+)$/);
+  if (!m || !estDate(m[1]) || !SEANCES[m[2]] || !Array.isArray(v.ex)) return null;
+  const prog = SEANCES[m[2]].exercices;
+  const o = { d: m[1], id: m[2], wk: nb(v.wk, 1, 12) ? v.wk : 1, ex: prog.map((e, i) => {
+    const x = v.ex[i];
+    if (!obj(x) || !Object.hasOwn(TECHNIQUE, x.n)) return { n: e.nom, s: [] };
+    return { n: x.n, s: (Array.isArray(x.s) ? x.s : []).slice(0, 20).map(y => {
+      if (!obj(y)) return {};
+      const s = {};
+      if (nb(y.w, 0, 2000)) s.w = y.w;
+      if (nb(y.r, 1, 2000)) s.r = Math.round(y.r);
+      if (y.ok && s.r) { s.ok = 1; s.w ??= 0; }
+      if (nb(y.t, 0, 1e14)) s.t = y.t;
+      return s;
+    }) };
+  }) };
+  if (v.done) o.done = 1;
+  for (const c of ['t0', 'min']) if (nb(v[c], 0, 1e14)) o[c] = v[c];
+  return o;
+}
+function repas(v) {
+  const o = { e: {}, p: {} };
+  for (const i of [0, 1, 2, 3]) {
+    if (v.e?.[i]) o.e[i] = 1;
+    if (Object.hasOwn(PAR_ID, v.p?.[i] ?? '')) o.p[i] = v.p[i];
+    else if (v.sw?.[i] != null && MENUS[v.sw[i]]) o.p[i] = MENUS[v.sw[i]][i]; // ancien format : numéro du jour
+  }
+  return o;
+}
+function reglages(v) {
+  const o = {};
+  if (plan(v.plan)) o.plan = plan(v.plan);
+  if (ping(v.ping)) o.ping = ping(v.ping);
+  if (estDate(v.start)) o.start = v.start;
+  const but = nb(v.kcal, 1000, 6000) ? v.kcal : nb(v.adj, -2000, 3000) ? OBJECTIF_BASE + v.adj : null;
+  if (but) o.kcal = Math.max(OBJECTIF_MIN, Math.min(OBJECTIF_MAX, but));
+  if (Array.isArray(v.fav)) o.fav = v.fav.filter(x => Object.hasOwn(PAR_ID, x));
+  if (obj(v.pal)) o.pal = Object.fromEntries(Object.entries(v.pal).filter(([n, p]) => Object.hasOwn(TECHNIQUE, n) && nb(p, .25, 50)));
+  return o;
+}
+function verifier(k, v) {
+  if (!obj(v)) return null;
+  if (v.del) return /^[swfcp]-[\w-]+$/.test(k) ? { del: 1 } : null;
+  if (k === 'cfg') return reglages(v);
+  if (k[0] === 's') return seance(k, v);
+  const d = k.slice(2);
+  if (!/^[wfcp]-/.test(k) || !estDate(d)) return null;
+  if (k[0] === 'w') return nb(v.v, 35, 200) ? { v: v.v } : null;
+  if (k[0] === 'f') return repas(v);
+  if (k[0] === 'c') return obj(v.b) ? { b: Object.fromEntries(Object.entries(v.b).filter(([a]) => Object.hasOwn(ALIMENTS, a)).map(([a, x]) => [a, x ? 1 : 0])) } : null;
+  return plan(v.plan) && ping(v.ping) ? { plan: plan(v.plan), ping: ping(v.ping) } : null;
+}
+
+/** Lit le texte. Lève une erreur claire s'il est illisible. */
+export function lire(texte) {
+  let j;
+  try { j = JSON.parse(String(texte).trim().replace(/^\uFEFF/, '')); } catch { throw new Error('Ce texte n’est pas une sauvegarde : il est incomplet ou modifié.'); }
+  const src = obj(j) && obj(j.R) ? j.R : j;
+  if (!obj(src)) throw new Error('Ce texte n’est pas une sauvegarde.');
+  const ok = {}; let ignores = 0;
+  for (const [k, v] of Object.entries(src)) {
+    const p = verifier(k, v);
+    if (p) ok[k] = { ...p, t: nb(v.t, 1, 1e14) ? v.t : 1 }; else ignores++;
+  }
+  if (!Object.keys(ok).length) throw new Error('Aucune donnée reconnue dans ce texte.');
+  return { donnees: ok, ignores };
+}
+
+/**
+ * Garde, pour chaque élément, la version la plus récente.
+ * Réglages : les deux versions se complètent, et le début du programme est la date la plus ancienne.
+ */
+export function fusionner(actuel, recu) {
+  const nouveaux = {}; let deja = 0;
+  for (const [k, v] of Object.entries(recu)) {
+    const a = actuel[k];
+    if (k === 'cfg' && a) {
+      const [vieux, recent] = v.t > (a.t || 0) ? [a, v] : [v, a], debuts = [a.start, v.start].filter(Boolean).sort();
+      nouveaux.cfg = { ...vieux, ...recent, ...(debuts[0] ? { start: debuts[0] } : {}) };
+    } else if (!a || v.t > (a.t || 0)) nouveaux[k] = v; else deja++;
+  }
+  return { nouveaux, deja };
+}
