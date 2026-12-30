@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = '6d23cf3710';
+const VERSION = '92a7a2c2ca';
 const FICHIERS = [
   "./",
   "css/app.css",
@@ -66,7 +66,7 @@ async function morceau(r, demande) {
 }
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/apercu/')) return; // l'aperçu reste en ligne, à part
   e.respondWith((async () => {
     if (u.pathname.includes('/videos/')) {
       const v = await (await caches.open(VIDEOS)).match(u.href), d = e.request.headers.get('range');

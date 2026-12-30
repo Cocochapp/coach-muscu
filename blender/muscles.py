@@ -42,14 +42,15 @@ def distance(q, poly, ferme=True):
     return np.where(cr.sum(1) % 2 == 1, d, -d)
 
 
-def calculer(nom, co, poids, os_):
-    m = MUSCLES[nom]; p = co.copy(); g = p[:, 0] < 0; p[:, 0] = abs(p[:, 0]); ech = np.array([1., 1.]); masque = np.ones(len(p), bool)
+def calculer(nom, co, poids, os_, m=None):
+    m = m or MUSCLES[nom]; p = co.copy(); g = p[:, 0] < 0; p[:, 0] = abs(p[:, 0]); ech = np.array([1., 1.]); masque = np.ones(len(p), bool)
     if m['type'] == 'membre':
         a, b = np.array(os_[m['os'][0]][0]), np.array(os_[m['os'][1]][0]); L = np.linalg.norm(b - a); ax = (b - a) / L
         ref = np.array(os_['hand_l'][0]) - b if isinstance(m['ref'], str) else np.array(m['ref'], float)
         ref = ref - ax * (ref @ ax); ref /= np.linalg.norm(ref); lat = np.cross(ax, ref)
         if lat[0] < 0: lat = -lat
-        if m['os'][0] == 'upperarm_l': lat = np.cross(ax, ref); lat = lat if lat[1] < 0 else -lat
+        if 'vers' in m: lat = lat if lat @ np.array(m['vers'], float) > 0 else -lat
+        elif m['os'][0] == 'upperarm_l': lat = np.cross(ax, ref); lat = lat if lat[1] < 0 else -lat
         v = p - a; q = np.stack([(v @ ax) / L, np.degrees(np.arctan2(v @ lat, v @ ref))], 1); ech = np.array([L, np.radians(1) * m['rayon']])
     elif m['type'] == 'tronc':
         q = np.stack([p[:, 2], np.degrees(np.arctan2(p[:, 0] / .165, (p[:, 1] + .015) / .105))], 1); ech = np.array([1, np.radians(1) * .14])

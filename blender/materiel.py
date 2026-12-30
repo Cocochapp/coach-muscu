@@ -2,12 +2,12 @@
 import bpy, bmesh, math
 from mathutils import Vector, Matrix, Quaternion
 import matieres as M
-ACIER = lambda: M.simple('acier', '#8b939e', .35, .6)
-CADRE = lambda: M.simple('cadre', '#5a6370', .5, .3)
-MOUSSE = lambda: M.simple('mousse', '#3a414c', .7)
-SOL = lambda: M.simple('sol', '#262a31', .9)
-FONTE = lambda: M.simple('fonte', '#6b7480', .55, .3)
-CABLE = lambda: M.simple('cable', '#e8ecf0', .4)
+ACIER = lambda: M.simple('acier', '#2a2e34', .7)
+CADRE = lambda: M.simple('cadre', '#1b1e23', .7)
+MOUSSE = lambda: M.simple('mousse', '#17191d', .6)
+SOL = lambda: M.sol()
+FONTE = lambda: M.simple('fonte', '#1d2025', .75)
+CABLE = lambda: M.simple('cable', '#aab1ba', .4)
 
 
 def _obj(nom, bm, mat, parent, lisse=False):

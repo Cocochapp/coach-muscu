@@ -1,6 +1,6 @@
 """Couleurs et matières, assorties à l'application."""
 import bpy
-FOND = '#1b1e23'; PEAU = '#c6cbd2'; SHORT = '#454d5a'; ROUGE = '#d92638'; ORANGE = '#f28a1c'
+FOND = '#0b0c0e'; PEAU = '#4b4f56'; SHORT = '#0e0f11'; ROUGE = '#ff2233'; ORANGE = '#ff9440'
 
 
 def lin(h, a=1):
@@ -40,7 +40,7 @@ def corps(nom, couleur, principaux, secondaires, rug=.55, discret=(), cote=None)
             if isinstance(v, tuple): i.default_value = v
             else: L.new(v, i)
         return [o for o in k.outputs if o.type == 'RGBA'][0]
-    coul, relief, somme = lin(couleur), None, 0.
+    coul, relief, somme, lueur = lin(couleur), None, 0., 0.
     for noms, teinte in ((secondaires, ORANGE), (principaux, ROUGE)):
         for n in noms:
             d = attr('m_' + n); masque = rampe(d, -.12, .12, 0, 1)
@@ -53,9 +53,24 @@ def corps(nom, couleur, principaux, secondaires, rug=.55, discret=(), cote=None)
             coul = melange(math('MULTIPLY', masque, force), coul, [o for o in fonce.outputs if o.type == 'RGBA'][0])
             somme = math('MAXIMUM', somme, math('MULTIPLY', masque, .4 if n in discret else 1.))
             h = math('MULTIPLY', math('MULTIPLY', rampe(d, -.2, 1.6, 0, 1), masque), rampe(attr('l_' + n), 0, .7, .55, 1))
+            lueur = math('MAXIMUM', lueur, math('MULTIPLY', rampe(d, -.05, 2.8, .06, 1), ligne))  # plus vif au cœur du muscle
             relief = h if relief is None else math('MAXIMUM', relief, h)
     if isinstance(coul, tuple): b.inputs['Base Color'].default_value = coul
     else:
-        L.new(coul, b.inputs['Base Color']); L.new(coul, b.inputs['Emission Color']); L.new(math('MULTIPLY', eff.outputs[0], math('MULTIPLY', somme, .22)), b.inputs['Emission Strength'])
-        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .55; bp.inputs['Distance'].default_value = .006; L.new(relief, bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+        L.new(coul, b.inputs['Base Color']); L.new(coul, b.inputs['Emission Color']); L.new(math('MULTIPLY', math('MULTIPLY_ADD', eff.outputs[0], .55, .05), math('MULTIPLY', somme, lueur)), b.inputs['Emission Strength'])
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .2; bp.inputs['Distance'].default_value = .006; L.new(relief, bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
+    return m
+
+
+def sol(rayon=.78):
+    """Sol presque invisible : un léger halo sous les pieds, qui rejoint exactement la couleur du fond."""
+    m = bpy.data.materials.get('sol')
+    if m: return m
+    m = bpy.data.materials.new('sol'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links
+    e, x = N.new('ShaderNodeEmission'), N.new('ShaderNodeMixShader'); e.inputs[0].default_value = lin(FOND)
+    b = N['Principled BSDF']; b.inputs['Base Color'].default_value = lin('#0f1012'); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .05
+    g, lo, r = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeVectorMath'), N.new('ShaderNodeMapRange'); lo.operation = 'LENGTH'; r.interpolation_type = 'SMOOTHSTEP'
+    L.new(g.outputs['Position'], lo.inputs[0]); L.new(lo.outputs['Value'], r.inputs[0])
+    for i, v in enumerate((.2, rayon, 1, 0)): r.inputs[i + 1].default_value = v
+    L.new(r.outputs[0], x.inputs[0]); L.new(e.outputs[0], x.inputs[1]); L.new(b.outputs[0], x.inputs[2]); L.new(x.outputs[0], N['Material Output'].inputs[0])
     return m

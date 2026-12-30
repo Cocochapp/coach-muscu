@@ -8,7 +8,7 @@ export function genererVideos() {
   return `// Généré par outils/construire.mjs.\nexport const VIDEOS = ${JSON.stringify(o, null, 2)};\n`;
 }
 export function generer() {
-  const l = fs.readdirSync(racine, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => fs.statSync(path.join(racine, f)).isFile() && f !== 'sw.js' && !f.startsWith('videos/') && !f.startsWith('.')).sort();
+  const l = fs.readdirSync(racine, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => fs.statSync(path.join(racine, f)).isFile() && f !== 'sw.js' && !f.startsWith('videos/') && !f.startsWith('apercu/') && !f.startsWith('.')).sort();
   const modele = fs.readFileSync(new URL('./sw.modele.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n'), h = crypto.createHash('sha256').update(modele);
   for (const f of l) { const b = fs.readFileSync(path.join(racine, f)); h.update(f).update(/\.(js|css|html|webmanifest|svg)$/.test(f) ? b.toString('utf8').replaceAll('\r\n', '\n') : b); }
   return modele.replace('__VERSION__', h.digest('hex').slice(0, 10)).replace('__FICHIERS__', JSON.stringify(['./', ...l.filter(f => f !== 'index.html')], null, 2));

@@ -4,11 +4,11 @@ from mathutils import Vector, Matrix, Quaternion
 NOM = 'Élévation latérale poulie'
 MUSCLES = dict(principaux=['cote'], secondaires=['trapeze_sup'], discret=['trapeze_sup'], cote='r')
 VUES = {
-    'face': dict(azimut=0, hauteur=4, vise=(.10, 0, .99), cadre=2.45),
-    'trois-quarts': dict(azimut=-38, hauteur=7, vise=(.05, -.05, .99), cadre=2.45),
+    'face': dict(azimut=0, hauteur=4, vise=(-.13, 0, .985), cadre=2.2),
+    'trois-quarts': dict(azimut=-38, hauteur=7, vise=(-.06, -.05, .975), cadre=2.08),
 }  # fin des vues
 CONTACTS = ('Poignee',)
-POULIE = Vector((.93, -.36, .16))
+POULIE = Vector((.70, -.40, .16))
 COUDE = 16             # flexion du coude, constante
 # départ : main devant la cuisse droite ; arrivée : bras à hauteur d'épaule, un peu vers l'avant
 MONTEE = (20, 89)       # angle du bras avec la verticale
@@ -21,7 +21,7 @@ def materiel(K):
     K.poulie('Poulie', POULIE + Vector((.05, 0, 0)), (0, 1, 0)); K.boite('Chape', POULIE + Vector((.13, 0, 0)), (.12, .035, .05), K.CADRE())
     e = dict(pile=K.Pile(x + .02, y + .16, .10, 2.04, 3, 14, .13, .16), K=K, c1=K.Cable('Cable'), c2=K.Cable('Cable_pile'))
     e['grip'] = K.tube('Poignee', (0, 0, 0), (0, 0, 1), .0165, K.MOUSSE()); e['sangle'] = [K.tube('Sangle', (0, 0, 0), (0, 0, 1), .006, K.ACIER()) for _ in range(2)]
-    K.boite('Sol', (.18, -.10, -.02), (2.25, 1.35, .04), K.SOL())
+    K.boite('Sol', (.18, -.10, -.02), (6, 6, .04), K.SOL())
     return e
 
 

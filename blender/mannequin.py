@@ -5,7 +5,12 @@ import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import addon_utils
-import muscles
+import muscles, sculpture
+
+# Formes MakeHuman ajoutées pour un corps plus musclé : (fichier, force)
+CARRURE = [('torso/torso-muscle-pectoral-incr', .2), ('torso/torso-muscle-dorsi-incr', .45), ('torso/torso-vshape-incr', .12), ('stomach/stomach-tone-incr', .8)] + \
+    [(f'arms/{c}-upperarm-shoulder-muscle-incr', .7) for c in 'lr'] + [(f'arms/{c}-upperarm-muscle-incr', .55) for c in 'lr'] + [(f'arms/{c}-lowerarm-muscle-incr', .45) for c in 'lr'] + \
+    [(f'legs/{c}-upperleg-muscle-incr', .5) for c in 'lr'] + [(f'legs/{c}-lowerleg-muscle-incr', .6) for c in 'lr']
 
 FORME = {"gender": 1.0, "age": 0.5, "muscle": 1.0, "weight": 0.5, "proportions": 0.9, "height": 0.6, "cupsize": 0.5, "firmness": 0.5,
          "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0}}
@@ -54,7 +59,7 @@ def tete_simple(corps, tete):
     return o
 
 
-COUPES = [(-.092, .012, -.098, -.06), (-.087, .029, -.112, -.045), (-.070, .048, -.117, .02), (-.045, .062, -.117, .066), (-.02, .069, -.114, .084), (.005, .070, -.112, .092), (.03, .070, -.112, .100),
+COUPES = [(-.092, .012, -.098, -.06), (-.087, .029, -.112, -.045), (-.070, .048, -.117, .02), (-.045, .060, -.117, .055), (-.02, .066, -.114, .077), (.005, .069, -.112, .089), (.03, .070, -.112, .100),
           (.06, .075, -.113, .108), (.09, .075, -.108, .106), (.115, .066, -.092, .092), (.135, .048, -.066, .066), (.147, .026, -.034, .036), (.151, .008, -.006, .010)]
 
 
@@ -95,6 +100,9 @@ def construire(sortie):
     addon_utils.modules_refresh(); bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mpfb')
     from bl_ext.user_default.mpfb.services.humanservice import HumanService
     corps = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=FORME)
+    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+    from bl_ext.user_default.mpfb.services.locationservice import LocationService
+    for f, p in CARRURE: TargetService.load_target(corps, os.path.join(LocationService.get_mpfb_data('targets'), f + '.target.gz'), weight=p, name=f.split('/')[1])
     rig = HumanService.add_builtin_rig(corps, "game_engine", import_weights=True)
     corps.name, rig.name = 'Corps', 'Rig'
     bpy.context.view_layer.objects.active = corps
@@ -118,6 +126,10 @@ def construire(sortie):
     crane = tete_simple(corps, tete)
     bas = [v.index for v in me.vertices if abs(v.co.x) < .06 and v.co.y < b['pelvis'][0].y and b['thigh_l'][0].z - .12 < v.co.z < b['thigh_l'][0].z + .06]
     lisser(me, bas, {i: .5 for i in bas}, 25)
+    # Maille deux fois plus fine, puis relief musculaire.
+    for p in me.polygons: p.use_smooth = True
+    sb = corps.modifiers.new('Fin', 'SUBSURF'); sb.levels = sb.render_levels = 2; bpy.context.view_layer.objects.active = corps; bpy.ops.object.modifier_apply(modifier='Fin'); me = corps.data
+    sculpture.sculpter(rig, corps); print('OUT sommets', len(me.vertices))
     # Short : de la taille au premier tiers de la cuisse.
     hanche, genou = b['thigh_l'][0], b['calf_l'][0]
     zt = hanche.z + .1; ax = (genou - hanche).normalized(); ourlet = hanche + (genou - hanche) * .32
@@ -155,6 +167,8 @@ def construire(sortie):
         for p in m2.polygons: p.use_smooth = True
         o.parent = rig
     print('OUT semelle', round(semelle, 4))
+    # la couleur suit exactement le muscle sculpté
+    genre, contour = sculpture.RELIEFS['delt_cote'][:2]; muscles.MUSCLES['cote'] = dict(genre, contour=contour)
     muscles.peindre(rig, [corps, short])
     for o in (corps, short, crane):
         for p in o.data.polygons: p.use_smooth = True
@@ -164,7 +178,7 @@ def construire(sortie):
         a = o.modifiers.new('Armature', 'ARMATURE'); a.object = rig; a.use_deform_preserve_volume = True
         while o.modifiers[0].name != 'Armature': bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_move_to_index(modifier='Armature', index=0)
         if o.name == 'Corps':
-            sb = o.modifiers.new('Finesse', 'SUBSURF'); sb.levels = sb.render_levels = 1
+            sb = None  # maille déjà fine
     print('OUT os', {k: tuple(round(x, 3) for x in v[0]) for k, v in b.items() if not k.endswith('_r') and not any(d in k for d in ('index', 'middle', 'ring', 'pinky', 'thumb'))})
     print('OUT doigts', [k for k in b if k.endswith('_l') and any(d in k for d in ('index', 'thumb'))])
     os.makedirs(os.path.dirname(sortie), exist_ok=True)

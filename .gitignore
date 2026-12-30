@@ -9,3 +9,6 @@ rendus/
 *.blend1
 planches/
 __pycache__/
+
+# Images d’inspiration : jamais publiées
+inspirations/

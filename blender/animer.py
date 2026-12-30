@@ -99,19 +99,19 @@ def angle(a, b, c): return math.degrees((a - b).angle(c - b))
 
 
 def scene(ex):
-    s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; s.render.resolution_x = s.render.resolution_y = 720; s.render.resolution_percentage = 100
-    s.view_settings.view_transform = 'Standard'; s.eevee.taa_render_samples = 48; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGB'; s.render.image_settings.compression = 30
+    s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; s.render.resolution_x, s.render.resolution_y = 720, 900; s.render.dither_intensity = 0; s.render.resolution_percentage = 100
+    s.view_settings.view_transform = 'Standard'; s.eevee.taa_render_samples = 64; s.eevee.shadow_ray_count = 3; s.eevee.shadow_step_count = 12; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGB'; s.render.image_settings.compression = 30
     try: s.eevee.use_raytracing = False
     except AttributeError: pass
     w = s.world = bpy.data.worlds.new('Fond'); w.use_nodes = True; t = w.node_tree; t.nodes.clear()
     out, mix, lp = t.nodes.new('ShaderNodeOutputWorld'), t.nodes.new('ShaderNodeMixShader'), t.nodes.new('ShaderNodeLightPath'); amb, fond = t.nodes.new('ShaderNodeBackground'), t.nodes.new('ShaderNodeBackground')
-    amb.inputs[0].default_value = (.62, .68, .78, 1); amb.inputs[1].default_value = .42; fond.inputs[0].default_value = M.lin(M.FOND)
+    amb.inputs[0].default_value = (1, 1, 1, 1); amb.inputs[1].default_value = .035; fond.inputs[0].default_value = M.lin(M.FOND)
     t.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0]); t.links.new(amb.outputs[0], mix.inputs[1]); t.links.new(fond.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], out.inputs[0])
     pr, se = ex.MUSCLES['principaux'], ex.MUSCLES['secondaires']; opt = dict(discret=ex.MUSCLES.get('discret', ()), cote=ex.MUSCLES.get('cote'))
     mats = [M.corps('Peau', M.PEAU, pr, se, **opt), M.corps('Tissu', M.SHORT, pr, se, .75, **opt)]
     for o in bpy.data.objects:
         if o.type != 'MESH': continue
-        m = {'Corps': mats[0], 'Short': mats[1], 'Corps_tete': M.simple('Tete', M.PEAU, .55)}.get(o.name) or (M.simple('Chaussure', '#59626f', .6) if o.name.startswith('Chaussure') else None)
+        m = {'Corps': mats[0], 'Short': mats[1], 'Corps_tete': M.simple('Tete', M.PEAU, .55)}.get(o.name) or (M.simple('Chaussure', '#121316', .75) if o.name.startswith('Chaussure') else None)
         if m: o.data.materials.clear(); o.data.materials.append(m)
     return [m.node_tree.nodes['Effort'].outputs[0] for m in mats]
 
@@ -122,9 +122,10 @@ def camera(vue):
     o = bpy.data.objects.new('Camera', c); s.collection.objects.link(o); s.camera = o
     # azimut 0 = de face, 90 = côté gauche du mannequin, 180 = de dos
     dirc = Vector((math.sin(a) * math.cos(h), -math.cos(a) * math.cos(h), math.sin(h))); o.location = v + dirc * d; o.rotation_euler = dirc.to_track_quat('Z', 'Y').to_euler()
-    for nom, da, el, e, t, col in (('Cle', -38, 48, 95, 2.2, (1, .97, .93)), ('Debouche', 48, 18, 34, 3., (.86, .92, 1)), ('Contre', 165, 42, 150, 1.8, (.85, .92, 1)), ('Contre2', -140, 30, 80, 1.6, (1, .95, .9))):
-        L = bpy.data.lights.new(nom, 'AREA'); L.energy, L.size, L.color = e, t, col; q = bpy.data.objects.new(nom, L); s.collection.objects.link(q); b, el = a + math.radians(da), math.radians(el)
-        z = Vector((math.sin(b) * math.cos(el), -math.cos(b) * math.cos(el), math.sin(el))); q.location = v + z * 3.6; q.rotation_euler = z.to_track_quat('Z', 'Y').to_euler()
+    # une lumière principale douce, et deux grands contre-jours blancs qui détourent la silhouette
+    for nom, da, el, e, t, ht in (('Cle', -58, 48, 95, 1.5, 1.5), ('Contre', 148, 22, 320, .9, 2.6), ('Contre2', -148, 22, 320, .9, 2.6)):
+        L = bpy.data.lights.new(nom, 'AREA'); L.shape = 'RECTANGLE'; L.energy, L.size, L.size_y = e, t, ht; q = bpy.data.objects.new(nom, L); s.collection.objects.link(q); b, el = a + math.radians(da), math.radians(el)
+        z = Vector((math.sin(b) * math.cos(el), -math.cos(b) * math.cos(el), math.sin(el))); q.location = v + z * 3.2; q.rotation_euler = z.to_track_quat('Z', 'Y').to_euler()
 
 
 def arbre(o):
