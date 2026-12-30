@@ -1,6 +1,7 @@
 import { FICHES, MUSCLES, ANIMATIONS } from '../data/fiches.js';
 import { TECHNIQUE } from '../data/technique.js';
 import { corps, IC } from '../dessin.js';
+import { adresse, blocVideos } from '../videos.js';
 import { esc, lien, entete } from './commun.js';
 
 export const filtre = { q: '', m: '' };
@@ -19,7 +20,7 @@ export function fiche(n) {
   const f = FICHES[n], t = TECHNIQUE[n], a = ANIMATIONS[n];
   if (!f) return `${entete('Fiche', '', IC.retour)}<main><p class="info">Cet exercice n’existe pas.</p></main>`;
   return `${entete(esc(n), '', IC.retour)}<main class="fiche">
-  ${a ? `<div class="film" data-id="${a.id}"><video src="videos/${a.id}-${a.vues[0]}.mp4" poster="videos/${a.id}-${a.vues[0]}.jpg" muted loop playsinline autoplay></video><div class="puces">${a.vues.map((v, i) => `<button data-a="angle" data-v="${v}" aria-pressed="${!i}">Vue ${v}</button>`).join('')}<button data-a="pause">Pause</button><button data-a="ralenti" aria-pressed="false">Ralenti</button></div></div>` : ''}
+  ${a ? `<div class="film" data-id="${a.id}"><video src="${adresse(`${a.id}-${a.vues[0]}.mp4`)}" poster="${adresse(`${a.id}-${a.vues[0]}.jpg`)}" width="720" height="720" muted loop playsinline webkit-playsinline autoplay preload="auto" disablepictureinpicture disableremoteplayback aria-label="Animation : ${esc(n)}"></video><p class="info absence">Animation indisponible sans réseau. Tu peux la télécharger quand tu as du réseau.</p><div class="puces">${a.vues.map((v, i) => `<button data-a="angle" data-v="${v}" aria-pressed="${!i}">Vue ${v}</button>`).join('')}<button data-a="pause">Pause</button><button data-a="ralenti" aria-pressed="false">Ralenti</button></div><div class="bloc-videos">${blocVideos()}</div></div>` : ''}
   <div class="muscles">${corps(f.principaux, f.secondaires)}<div><h3>Principal</h3><p><i class="rond-m mp"></i>${f.principaux.map(m => MUSCLES[m]).join(', ')}</p>${f.secondaires.length ? `<h3>Secondaires</h3><p><i class="rond-m ms"></i>${f.secondaires.map(m => MUSCLES[m]).join(', ')}</p>` : ''}<h3>Où tu dois le sentir</h3><p>${f.sentir}</p></div></div>
   <section><h3>Réglage</h3><p>${f.reglage}</p></section>
   <section><h3>Les 3 consignes</h3><ol class="consignes">${t.consignes.map(c => `<li>${c}</li>`).join('')}</ol></section>

@@ -1,7 +1,7 @@
 // Fiches : muscles, réglage, respiration, sensation. Les consignes et l'erreur viennent de technique.js.
 export const MUSCLES = {
   pecs: 'Pectoraux', epaules: 'Épaules, avant', cote: 'Épaules, côté', arriere: 'Épaules, arrière', triceps: 'Triceps',
-  dorsaux: 'Grand dorsal', trapezes: 'Milieu du dos', lombaires: 'Bas du dos', biceps: 'Biceps', avantbras: 'Avant-bras',
+  dorsaux: 'Grand dorsal', trapezes: 'Milieu du dos', hauttrap: 'Haut du trapèze', lombaires: 'Bas du dos', biceps: 'Biceps', avantbras: 'Avant-bras',
   abdos: 'Abdos', fessiers: 'Fessiers', quadriceps: 'Quadriceps', ischios: 'Arrière des cuisses', mollets: 'Mollets',
 };
 const f = (principaux, secondaires, reglage, respiration, sentir) => ({ principaux, secondaires, reglage, respiration, sentir });
@@ -16,9 +16,9 @@ export const FICHES = {
   'Pec deck': f(['pecs'], ['epaules'], 'Règle le siège pour avoir les poignées à hauteur de poitrine, et le départ sans étirement forcé.', 'Souffle en fermant, inspire en ouvrant.', 'À l’intérieur des pecs.'),
   'Développé épaules machine': f(['epaules'], ['cote', 'triceps'], 'Règle le siège pour que les poignées partent à hauteur d’épaules.', POUSSE, 'Sur l’avant et le dessus des épaules.'),
   'Développé épaules haltères': f(['epaules'], ['cote', 'triceps'], 'Dossier presque droit, un cran en arrière.', POUSSE, 'Sur l’avant et le dessus des épaules.'),
-  'Élévation latérale poulie': f(['cote'], ['trapezes'], 'Poulie tout en bas, une poignée. Place-toi de profil, le câble passe devant toi.', LEVE, 'Sur le côté de l’épaule.'),
-  'Élévation latérale haltères': f(['cote'], ['trapezes'], 'Debout, un haltère léger dans chaque main.', LEVE, 'Sur le côté des épaules.'),
-  'Élévation latérale machine': f(['cote'], ['trapezes'], 'Règle le siège pour aligner tes épaules avec l’axe de la machine.', LEVE, 'Sur le côté des épaules.'),
+  'Élévation latérale poulie': f(['cote'], ['hauttrap'], 'Poulie tout en bas, une poignée. Place-toi de profil, le câble passe devant toi.', LEVE, 'Sur le côté de l’épaule.'),
+  'Élévation latérale haltères': f(['cote'], ['hauttrap'], 'Debout, un haltère léger dans chaque main.', LEVE, 'Sur le côté des épaules.'),
+  'Élévation latérale machine': f(['cote'], ['hauttrap'], 'Règle le siège pour aligner tes épaules avec l’axe de la machine.', LEVE, 'Sur le côté des épaules.'),
   'Extension triceps corde': f(['triceps'], ['avantbras'], 'Poulie en haut, avec la corde. Recule d’un petit pas.', 'Souffle en poussant vers le bas, inspire en remontant.', 'À l’arrière du bras.'),
   'Extension triceps à la barre, poulie': f(['triceps'], ['avantbras'], 'Poulie en haut, avec la barre droite ou en V.', 'Souffle en poussant vers le bas, inspire en remontant.', 'À l’arrière du bras.'),
   'Extension triceps au-dessus de la tête, poulie': f(['triceps'], ['abdos'], 'Corde sur la poulie. Tourne le dos à la machine, un pied devant.', 'Inspire en pliant les coudes, souffle en tendant les bras.', 'À l’arrière du bras, avec un étirement près de l’épaule.'),
@@ -57,4 +57,8 @@ export const FICHES = {
 };
 
 // Animations disponibles : { 'Nom': { id, vues: ['face', 'profil'] } }. Une fiche sans animation s'affiche sans vidéo.
-export const ANIMATIONS = {};
+export const ANIMATIONS = {
+  'Hack squat': { id: 'hack_squat', vues: ['profil', 'trois-quarts'] },
+  'Tirage vertical prise neutre': { id: 'tirage_vertical_neutre', vues: ['dos', 'trois-quarts'] },
+  'Élévation latérale poulie': { id: 'elevation_laterale_poulie', vues: ['face', 'trois-quarts'] },
+};

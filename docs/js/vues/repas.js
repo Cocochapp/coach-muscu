@@ -21,10 +21,11 @@ export function vue(sous = 'menu') {
 }
 function menu() {
   const jour = etat.jour, j = M.jourRepas(jour), mange = lireCle('f-' + jour)?.e || {}, but = M.reglages().kcal;
-  const pris = j.repas.reduce((t, r, i) => t + (mange[i] ? r.total.kcal : 0), 0);
+  const pris = total(j.repas.filter((r, i) => mange[i]).flatMap(r => r.ing));
+  const macro = (nom, c) => `<div><dt>${nom}</dt><dd>${Math.round(pris[c])}<small> / ${Math.round(j.total[c])} g</small></dd></div>`;
   return `<div class="jour"><button class="rond" data-a="jour" data-n="-1" aria-label="Jour précédent">${IC.retour}</button><b>${jour === iso() ? 'Aujourd’hui' : dateCourte(jour)}</b><button class="rond" data-a="jour" data-n="1" aria-label="Jour suivant">${IC.suite}</button></div>
-  <section class="energie"><p><b>${r10(pris)}</b> kcal mangées sur ${r10(j.total.kcal)}</p><div class="jauge"><i style="width:${Math.min(100, pris / j.total.kcal * 100)}%"></i></div>
-  <dl><div><dt>Protéines</dt><dd>${Math.round(j.total.prot)} g</dd></div><div><dt>Glucides</dt><dd>${Math.round(j.total.gluc)} g</dd></div><div><dt>Lipides</dt><dd>${Math.round(j.total.lip)} g</dd></div></dl></section>
+  <section class="energie"><p><b>${r10(pris.kcal)}</b> / ${r10(j.total.kcal)} kcal</p><div class="jauge"><i style="width:${Math.min(100, pris.kcal / j.total.kcal * 100)}%"></i></div>
+  <dl>${macro('Protéines', 'prot')}${macro('Glucides', 'gluc')}${macro('Lipides', 'lip')}</dl><p class="doux">Mangé / prévu</p></section>
   ${j.repas.map((r, i) => `<section class="repas ${mange[i] ? 'ok' : ''}"><div class="repas-t"><div><span class="doux">${MOMENTS[i]} · ${r10(r.total.kcal)} kcal</span><h3><a href="${lien('plat', r.plat.id)}">${esc(r.plat.nom)}</a></h3></div>${etoile(r.plat.id)}</div>${ingredients(r.ing)}
   <div class="actions"><button class="${mange[i] ? '' : 'fort'}" data-a="mange" data-m="${i}" aria-pressed="${!!mange[i]}">${mange[i] ? 'Mangé, annuler' : 'J’ai mangé'}</button><a class="bouton" href="${lien('remplacer', jour + '_' + i)}">Remplacer</a><a class="bouton" href="${lien('plat', r.plat.id)}">Recette</a></div></section>`).join('')}
   <section><h3>Objectif calories</h3><div class="ligne"><button data-a="kcal" data-n="${-PAS_OBJECTIF}" ${but <= OBJECTIF_MIN ? 'disabled' : ''}>${IC.moins}<span>${PAS_OBJECTIF}</span></button><b class="gros">${milliers(but)}</b><button data-a="kcal" data-n="${PAS_OBJECTIF}" ${but >= OBJECTIF_MAX ? 'disabled' : ''}>${IC.plus}<span>${PAS_OBJECTIF}</span></button></div><p class="doux">Les féculents changent en premier, puis le pain, l’avoine, les laitages et les matières grasses. Jamais la viande, les œufs, les légumes ni les fruits.</p></section>

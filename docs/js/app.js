@@ -8,6 +8,7 @@ import { OBJECTIF_MIN, OBJECTIF_MAX } from './logique/calories.js';
 import { lire, fusionner, exporter } from './logique/sauvegarde.js';
 import { SEANCES } from './data/programme.js';
 import { estInstallee, estIOS, garderEcran, preparerSon, bip, horsLigne, installerHorsLigne, mettreAJour } from './appareil.js';
+import { adresse, blocVideos, brancherVideo, telechargerVideos, verifierVideos } from './videos.js';
 import { IC } from './dessin.js';
 import * as S from './vues/seance.js';
 import * as F from './vues/fiches.js';
@@ -52,8 +53,9 @@ function rendre() {
   nav.innerHTML = MENU.map(([k, n]) => `<a href="#${k}" ${k === actif ? 'aria-current="page"' : ''}>${IC[k]}<span>${n}</span></a>`).join('');
   tictac();
   page.querySelector('.puces [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  const video = page.querySelector('video'); if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) video.pause();
+  brancherVideo(page);
 }
+const peindreVideos = () => document.querySelectorAll('.bloc-videos').forEach(e => { e.innerHTML = blocVideos(); });
 function accueil(html) { page.innerHTML = html; dock.innerHTML = ''; nav.hidden = true; mesurer(); }
 const mesurer = () => document.documentElement.style.setProperty('--dock', dock.offsetHeight + 'px');
 let annonceT;
@@ -154,8 +156,14 @@ const ACTIONS = {
   passer: async () => { await poserMeta({ minuteur: null }); tictac(); },
   // fiches
   muscle: d => { F.filtre.m = d.m; rendre(); },
-  angle: (d, b) => { const f = b.closest('.film'), v = f.querySelector('video'), t = v.currentTime, r = v.playbackRate, p = v.paused; v.src = `videos/${f.dataset.id}-${d.v}.mp4`; v.onloadedmetadata = () => { v.currentTime = t; v.playbackRate = r; if (!p) v.play(); }; f.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); },
-  pause: (d, b) => { const v = b.closest('.film').querySelector('video'); if (v.paused) v.play(); else v.pause(); b.textContent = v.paused ? 'Lecture' : 'Pause'; },
+  angle: (d, b) => {
+    const f = b.closest('.film'), v = f.querySelector('video'), t = v.currentTime, r = v.playbackRate, joue = !v.paused, n = `${f.dataset.id}-${d.v}`;
+    v.poster = adresse(n + '.jpg'); v.src = adresse(n + '.mp4');
+    v.onloadedmetadata = () => { v.currentTime = t; v.playbackRate = r; if (joue) v.play().catch(() => {}); };
+    f.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  },
+  videos: () => telechargerVideos(peindreVideos),
+  pause: (d, b) => { const v = b.closest('.film').querySelector('video'); if (v.paused) v.play().catch(() => {}); else v.pause(); },
   ralenti: (d, b) => { const v = b.closest('.film').querySelector('video'), l = v.playbackRate === 1; v.playbackRate = l ? .4 : 1; b.setAttribute('aria-pressed', l); },
   // repas
   jour: d => { Rp.etat.jour = decaler(Rp.etat.jour, +d.n); rendre(); },
@@ -223,9 +231,10 @@ surErreur(() => annoncer('Enregistrement impossible sur ce téléphone. Vérifie
 await charger();
 theme(); derniereVue = location.hash; rendre();
 if (meta().actif && Date.now() - meta().actif.t < 3 * 36e5) garderEcran(true);
+verifierVideos().then(peindreVideos);
 installerHorsLigne(async q => {
   if (q === 'maj') return annoncer('Une nouvelle version est prête.', '<button data-a="maj">Installer</button>');
   if (!horsLigne.pret) return;
-  document.querySelectorAll('.reseau').forEach(e => { e.className = 'reseau oui'; e.textContent = 'Tout est téléchargé, Coach marche sans réseau'; });
-  if (!meta().horsLigneVu) { await poserMeta({ horsLigneVu: 1 }); annoncer('Tout est téléchargé : Coach marche maintenant sans réseau.'); }
+  document.querySelectorAll('.reseau').forEach(e => { e.className = 'reseau oui'; e.textContent = 'Coach marche sans réseau'; });
+  if (!meta().horsLigneVu) { await poserMeta({ horsLigneVu: 1 }); annoncer('Téléchargement fini : Coach marche maintenant sans réseau.'); }
 });

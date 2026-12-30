@@ -101,7 +101,7 @@ nav [aria-current]{color:var(--encre);font-weight:750;box-shadow:inset 0 3px var
 /* Repas */
 .jour{display:flex;justify-content:space-between;align-items:center;font-size:20px;text-align:center}
 .energie b{font:850 40px/1 Archivo;font-stretch:112%}.jauge{height:12px;border-radius:6px;background:var(--creux);overflow:hidden}.jauge i{display:block;height:100%;background:var(--ok);border-radius:6px}
-.energie dl{display:flex;justify-content:space-between;gap:8px}.energie dt{color:var(--doux);font-size:15px}.energie dd{font-weight:750;font-size:21px}
+.energie dl{display:flex;justify-content:space-between;gap:8px}.energie dt{color:var(--doux);font-size:15px}.energie dd{font-weight:750;font-size:21px;white-space:nowrap}.energie dd small{font-weight:500;font-size:16px;color:var(--doux)}
 .repas h3 a{text-decoration:none}.repas.ok .ing,.repas.ok h3{opacity:.5}
 .ing li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.ing b{white-space:nowrap}
 .etoile{width:48px;padding:0;border:0;background:none;color:var(--doux);flex:none}.etoile[aria-pressed=true]{color:#e0a300}.etoile[aria-pressed=true] .ic{fill:#ffc61a}
@@ -125,3 +125,5 @@ table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:75
 .accueil .info{background:rgb(255 255 255/.11)}.accueil button:not(.fort){background:none;color:#fff;border-color:rgb(255 255 255/.4)}.accueil form{display:grid;gap:14px}
 .etapes{counter-reset:e;display:grid;gap:18px}.etapes li{counter-increment:e;display:grid;grid-template-columns:48px 1fr;align-items:center}.etapes li::before{content:counter(e);grid-row:span 2;font:850 38px/1 Archivo;font-stretch:112%;color:var(--action)}.etapes span{font-size:19px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.etapes small{color:#c9ced6;grid-column:2}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.film video{height:auto}.film .absence{display:none}.film.absente video{display:none}.film.absente .absence{display:block;margin-bottom:10px}.bloc-videos{display:grid;gap:8px;margin-top:12px}.bloc-videos:empty{display:none}
+.film .puces{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;margin:0;padding:0}.film .puces button{width:100%;white-space:nowrap}

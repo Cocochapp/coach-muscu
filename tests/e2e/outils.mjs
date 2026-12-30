@@ -2,16 +2,21 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { webkit, chromium } from 'playwright-core';
 const docs = fileURLToPath(new URL('../../docs/', import.meta.url)); export const captures = fileURLToPath(new URL('../../captures/', import.meta.url));
 fs.mkdirSync(captures, { recursive: true });
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
-/** Sert docs/ sous /coach-muscu/, comme GitHub Pages. */
-export async function serveur() {
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json', mp4: 'video/mp4', jpg: 'image/jpeg' };
+/** Sert docs/ sous /coach-muscu/, comme GitHub Pages, requêtes par morceaux comprises. `lire` permet de servir une autre version. */
+export async function serveur(lire = f => fs.promises.readFile(path.join(docs, f))) {
+  const demandes = [];
   const s = http.createServer((q, r) => {
     const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (!u.startsWith('/coach-muscu/')) { r.writeHead(404); return r.end(); }
-    const f = path.join(docs, u.slice(13) || 'index.html');
-    fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : b); });
+    const f = u.slice(13) || 'index.html', type = { 'content-type': TYPES[f.split('.').pop()] || 'text/plain' }; demandes.push(f);
+    s.lire(f).then(b => {
+      const m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || ''); if (!m) { r.writeHead(200, { ...type, 'accept-ranges': 'bytes' }); return r.end(b); }
+      const de = +m[1], a = m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; r.writeHead(206, { ...type, 'content-range': `bytes ${de}-${a}/${b.length}`, 'content-length': a - de + 1 }); r.end(b.subarray(de, a + 1));
+    }).catch(() => { r.writeHead(404); r.end(); });
   });
+  s.lire = lire;
   await new Promise(ok => s.listen(0, '127.0.0.1', ok));
-  return { url: process.env.URL_TEST || `http://127.0.0.1:${s.address().port}/coach-muscu/`, fermer: () => { s.closeAllConnections(); s.close(); } };
+  return { url: process.env.URL_TEST || `http://127.0.0.1:${s.address().port}/coach-muscu/`, demandes, servir: l => { s.lire = l; }, fermer: () => { s.closeAllConnections(); s.close(); } };
 }
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
 export async function telephone({ moteur = process.env.MOTEUR || 'edge', installe = true, theme = 'light', hauteur = 844, ua = UA } = {}) {

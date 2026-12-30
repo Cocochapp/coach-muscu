@@ -82,7 +82,7 @@ export function vue(passee) {
     <p class="info"><b>Semaine ${s.wk}.</b> ${consigneSemaine(s.wk).texte}</p>
     <details><summary>Échauffement et sécurité</summary><p>Avant de commencer : 5 minutes de cardio doux, puis 2 séries légères du premier exercice. « En réserve » = les reps propres que tu pourrais encore faire.</p><p>Douleur vive dans une articulation, ou douleur du dos qui descend dans la jambe : arrête l’exercice et consulte si ça dure.</p></details>
     <button class="large" data-a="terminer">${passee ? 'Fermer' : 'Terminer la séance'}</button>
-    <p class="reseau ${horsLigne.pret ? 'oui' : ''}">${horsLigne.pret ? 'Tout est téléchargé, Coach marche sans réseau' : 'Téléchargement pour l’usage sans réseau en cours'}</p>
+    <p class="reseau ${horsLigne.pret ? 'oui' : ''}">${horsLigne.pret ? 'Coach marche sans réseau' : 'Téléchargement pour l’usage sans réseau en cours'}</p>
   </section></main>`;
   const tout = faits === s.ex.length;
   const dock = corrige ? `<button class="valider" data-a="valider">Corriger la série ${etat.j + 1}</button>` : tout && etat.j >= N ? `<button class="valider" data-a="terminer">${passee ? 'Fermer' : 'Terminer la séance'}</button>` : `<button class="valider" data-a="valider">${etat.j >= N ? 'Valider une série en plus' : `Valider la série ${etat.j + 1}`}</button>`;

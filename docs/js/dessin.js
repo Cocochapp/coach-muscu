@@ -25,6 +25,7 @@ export function barre(etats, nouveau = -1) {
 
 /* Corps de face et de dos. Une moitié est dessinée, l'autre est son miroir. */
 const FACE = {
+  hauttrap: 'M5 28q1 6 14 9q-6 3-14 2z',
   epaules: 'M15 40q8-3 11 4q1 7-3 11q-5-2-7-8z', cote: 'M26 42q6 2 6 10q0 6-3 9q-5-4-4-11z',
   pecs: 'M1 42q8-4 14-1q6 5 6 11q-4 8-12 7q-6 0-8-3z', biceps: 'M23 60q5 0 7 4q2 10-1 17q-4 2-6-1q-3-10 0-20z',
   avantbras: 'M24 85q5-3 8 1q4 11 3 24q-3 2-5 0q-6-12-6-25z',
@@ -32,7 +33,7 @@ const FACE = {
   quadriceps: 'M3 113q7-7 15-4q4 20-2 46q-4 6-9 1q-6-20-4-43z',
 };
 const DOS = {
-  trapezes: 'M0 32l5 6q6 3 10 5q-2 14-8 22l-7 9z', arriere: 'M16 42q8-2 10 4q0 6-4 9q-6-2-8-6z', cote: 'M27 43q5 3 5 10q0 5-3 8q-5-4-4-10z',
+  hauttrap: 'M0 24h4v4q2 6 15 9q-3 4-7 4q-5-2-7-3l-5-6z', trapezes: 'M0 32l5 6q6 3 10 5q-2 14-8 22l-7 9z', arriere: 'M16 42q8-2 10 4q0 6-4 9q-6-2-8-6z', cote: 'M27 43q5 3 5 10q0 5-3 8q-5-4-4-10z',
   dorsaux: 'M16 54q5 2 5 6q-1 16-8 27l-12-1V77q8-9 13-22z', lombaires: 'M1 89h11q-1 8-2 11q-5 3-9 4z',
   triceps: 'M23 60q5 0 7 4q2 10-1 17q-4 2-6-1q-3-10 0-20z', avantbras: 'M24 85q5-3 8 1q4 11 3 24q-3 2-5 0q-6-12-6-25z',
   fessiers: 'M1 106q9-7 16-1q4 10 0 18q-8 6-16 1z', ischios: 'M3 129q8 3 14-1q2 16-3 31q-4 4-8 1q-4-15-3-31z',

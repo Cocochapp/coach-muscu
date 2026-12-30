@@ -7,6 +7,7 @@ import { iso, dateCourte, jourMois, lundi, decaler } from '../logique/dates.js';
 import { fr, milliers } from '../logique/nombres.js';
 import * as M from '../modele.js';
 import { meta } from '../stockage.js';
+import { blocVideos } from '../videos.js';
 import { horsLigne, veille, estInstallee } from '../appareil.js';
 import { courbe, IC } from '../dessin.js';
 import { esc, lien, entete, onglets } from './commun.js';
@@ -48,7 +49,7 @@ function donnees() {
   const m = meta(), th = m.theme || 'auto';
   return `<section><h3>Sauvegarde</h3><p>Tes données sont uniquement sur ce téléphone. ${m.sauvegarde ? `Dernière sauvegarde : <b>${dateCourte(iso(new Date(m.sauvegarde)))}</b>.` : '<b>Aucune sauvegarde pour l’instant.</b>'}</p><button class="fort large" data-a="exporter">Sauvegarder dans un fichier</button><p class="doux">Choisis « Enregistrer dans Fichiers ». Coach te le rappelle chaque semaine.</p></section>
   <section><h3>Récupérer des données</h3><label class="bouton large" for="fichier">Ouvrir un fichier de sauvegarde</label><input type="file" id="fichier" class="cache" accept=".json,.txt,application/json,text/plain"><button class="large" data-a="coller" aria-expanded="${etat.coller}">Coller le texte de l’ancienne version</button>${etat.coller ? '<textarea id="texte" rows="5" placeholder="Colle ici le texte de « Copier mes données »" aria-label="Texte à importer"></textarea><button class="fort large" data-a="importer">Importer ce texte</button>' : ''}<p class="doux">Rien n’est effacé : pour chaque élément, la version la plus récente est gardée.</p></section>
-  <section><h3>État de l’app</h3><ul class="etats"><li class="${horsLigne.pret ? 'oui' : 'non'}">${horsLigne.pret ? 'Tout est téléchargé, utilisable sans réseau' : 'Pas encore prêt sans réseau. Garde l’app ouverte avec du réseau.'}</li><li class="${estInstallee() ? 'oui' : 'non'}">${estInstallee() ? 'Installée sur l’écran d’accueil' : 'Ouverte dans le navigateur, pas encore installée'}</li><li class="${veille.etat === 'impossible' ? 'non' : 'oui'}">${{ impossible: 'Écran allumé : impossible ici. Règle le verrouillage automatique sur 5 minutes.', actif: 'Écran gardé allumé pendant la séance', inconnu: 'Écran allumé : vérifié à ta première série' }[veille.etat]}</li></ul></section>
+  <section><h3>État de l’app</h3><ul class="etats"><li class="${horsLigne.pret ? 'oui' : 'non'}">${horsLigne.pret ? 'Utilisable sans réseau' : 'Pas encore prêt sans réseau. Garde l’app ouverte avec du réseau.'}</li><li class="${estInstallee() ? 'oui' : 'non'}">${estInstallee() ? 'Installée sur l’écran d’accueil' : 'Ouverte dans le navigateur, pas encore installée'}</li><li class="${veille.etat === 'impossible' ? 'non' : 'oui'}">${{ impossible: 'Écran allumé : impossible ici. Règle le verrouillage automatique sur 5 minutes.', actif: 'Écran gardé allumé pendant la séance', inconnu: 'Écran allumé : vérifié à ta première série' }[veille.etat]}</li></ul><div class="bloc-videos">${blocVideos()}</div></section>
   <section><h3>Apparence</h3><div class="puces">${[['auto', 'Comme l’iPhone'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, n]) => `<button data-a="theme" data-t="${k}" aria-pressed="${k === th}">${n}</button>`).join('')}</div></section>
   <p class="doux">Ces conseils visent un sportif en bonne santé. Les calories sont des estimations : ta balance a le dernier mot.</p>`;
 }

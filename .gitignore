@@ -7,3 +7,5 @@ node_modules/
 captures/
 rendus/
 *.blend1
+planches/
+__pycache__/
