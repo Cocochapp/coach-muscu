@@ -6,7 +6,8 @@ const ecrire = (f, t) => { fs.mkdirSync(path.dirname(d + f), { recursive: true }
 for (const f of git('ls-tree', '-r', '--name-only', ref, '--', 'docs/js', 'docs/css').toString().split('\n').filter(Boolean)) {
   const c = f.slice(5); let t = git('show', `${ref}:${f}`).toString();
   if (c.endsWith('.css')) t = t.replaceAll('../polices/', '../../polices/');
-  if (c === 'js/coach/progres.js') t = un(t, '<h2>Ancienne version</h2>', '<h2>Version d’avant</h2><p>Tu es dans la version d’avant, avec les mêmes données.</p><a class="fort" href="../">Revenir à la nouvelle version</a><h2>Ancienne version</h2>');
+  if (c === 'js/coach/progres.js') t = un(un(t, '<h2>Revenir en arrière</h2><p>La version d’avant reste disponible et utilise les mêmes données. ', '<h2>Version d’avant</h2><p>Tu es dans la version d’avant, avec les mêmes données.</p><a class="fort" href="../">Revenir à la nouvelle version</a><p>'), '<a class="simple" href="${RACINE}precedente/">Ouvrir la version d’avant</a>', '');
+  if (c === 'js/stockage.js') t = t.replace(/VERSION_DONNEES = '[^']+'/, fs.readFileSync('docs/js/stockage.js', 'utf8').match(/VERSION_DONNEES = '[^']+'/)[0]); // aller et retour sans refaire la copie ni le message
   if (c === 'js/coach/base.js' && !t.includes('COACH_RACINE')) t = un(t, "new URL('../../', import.meta.url)", "new URL('../../../', import.meta.url)"); // images et vidéos partagées
   ecrire(c, t);
 }

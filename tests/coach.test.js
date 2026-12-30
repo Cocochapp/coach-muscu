@@ -1,26 +1,64 @@
-// Le coach : charges, propositions, annulation, sauvegarde. Puis les six profils simulés sur 12 semaines.
+// Le coach : charges, propositions, annulation, sauvegarde. Puis les sept profils simulés sur 12 semaines.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { conseiller, passe, semaineSuivie, debutEffectif, phrase, unite } from '../docs/js/logique/progression.js';
+import { conseiller, passe, semaineSuivie, debutEffectif, phrase, unite, estPoidsDuCorps } from '../docs/js/logique/progression.js';
 import { analyser, appliquer, annuler, avisCalories, kcalPossible, messageRepas, niveauDouleur, gele, relireAjustement, alterner } from '../docs/js/logique/coach.js';
 import { lire, exporter } from '../docs/js/logique/sauvegarde.js';
 import { SEANCES } from '../docs/js/data/programme.js'; import { FICHES } from '../docs/js/data/fiches.js';
 import { PROGRAMME as P, CALORIES as K, SOLLICITE } from '../docs/js/data/regles.js';
-import { musclesProgramme, muscles } from '../docs/js/logique/programme.js'; import { decaler, ecart } from '../docs/js/logique/dates.js';
-import { PROFILS, simuler, rapport } from './simulation/simuler.mjs'; import { exemple } from '../outils/exemple.mjs';
+import { musclesProgramme, muscles, applique } from '../docs/js/logique/programme.js'; import { decaler, ecart } from '../docs/js/logique/dates.js';
+import { PROFILS, simuler, rapport, mesurer } from './simulation/simuler.mjs'; import { conseiller as ancienne } from './simulation/ancienne-regle.mjs'; import { exemple } from '../outils/exemple.mjs';
 import { mangeRecent } from '../docs/js/logique/bilan.js'; import { volume } from '../docs/js/logique/suivi.js'; import { journee, platsDuJour } from '../docs/js/logique/calories.js'; import { compter } from '../docs/js/logique/sauvegarde.js';
 
 const ex = { series: 3, min: 8, max: 12, palier: 2.5 }, h = (w, reps, o = {}) => ({ semaine: 5, series: reps.map(r => ({ w, r })), ...o }), c = o => conseiller({ nom: 'Leg curl assis', ex, semaine: 5, historique: [], ...o });
-test('haut de fourchette : monte avec 1 rep en réserve ou sans réponse, garde une fois à 0', () => {
-  for (const reserve of [undefined, 1, 3, 5]) assert.equal(c({ historique: [h(40, [12, 12, 12], { reserve })] }).mot, 'Monte');
-  const z = c({ historique: [h(40, [12, 12, 12], { reserve: 0 })] }); assert.equal(z.charge, 40); assert.equal(z.mot, 'Garde');
-  assert.equal(c({ historique: [h(40, [12, 12, 12], { reserve: 0 }), h(40, [12, 12, 12], { reserve: 0 })] }).charge, 42.5, 'une séance de plus, pas davantage');
+test('en haut de la fourchette : monte dès 1 rep en réserve ou sans réponse, jamais à 0', () => {
+  for (const reserve of [undefined, 1, 3, 5]) assert.equal(c({ historique: [h(40, [12, 12, 12], { reserve })] }).charge, 42.5);
+  const z = [h(40, [12, 12, 12], { reserve: 0 }), h(40, [12, 12, 12], { reserve: 0 })]; assert.equal(c({ historique: z }).charge, 40); assert.deepEqual(c({ historique: z }).cibles, [12, 12, 12]);
 });
-test('5 ou plus en réserve, ou fourchette largement dépassée : un seul palier', () => {
-  assert.equal(c({ historique: [h(40, [9, 9, 9], { reserve: 5 })] }).charge, 42.5); assert.equal(c({ historique: [h(40, [18, 17, 16])] }).charge, 42.5);
-  assert.equal(c({ historique: [h(40, [9, 9, 7], { reserve: 5 })] }).charge, 40, 'jamais sous la fourchette');
-  for (const semaine of [1, 2, 3]) assert.equal(c({ semaine, historique: [h(40, [20, 20], { reserve: 5 })] }).charge, 42.5);
+const E8 = { series: 4, min: 8, max: 10, palier: 2.5 }, d = (reps, reserve, o = {}) => conseiller({ nom: 'Hack squat', ex: E8, semaine: 5, historique: [h(100, reps, { reserve })], ...o });
+test('5 ou plus en réserve : un palier dès la prochaine séance, un seul', () => {
+  assert.equal(d([8, 8, 8, 8], 5).charge, 102.5); assert.equal(d([18, 17, 16, 16], 5).charge, 102.5); assert.equal(d([9, 9, 9, 7], 5).charge, 100, 'jamais sous la fourchette');
 });
-test('dans la fourchette : une rep de plus en tout, série par série', () => { const r = c({ historique: [h(40, [10, 9, 9])] }); assert.equal(r.charge, 40); assert.deepEqual(r.cibles, [10, 10, 9]); assert.deepEqual(c({ n: 4, historique: [h(40, [9, 9])] }).cibles, [9, 9, 9, 9].map((x, i) => i ? x : 10)); });
+test('3-4 en réserve : un palier dès le milieu de la fourchette, sinon 1 à 2 reps de plus par série', () => {
+  assert.equal(d([9, 9, 9, 9], 3).charge, 102.5); const r = d([9, 8, 8, 8], 3); assert.equal(r.charge, 100); assert.deepEqual(r.cibles, [10, 10, 10, 10]); assert.deepEqual(d([10, 9, 9, 8], 3).cibles, [10, 10, 10, 10]);
+  assert.equal(c({ historique: [h(80, [10, 10, 10], { reserve: 3 })] }).mot, 'Monte'); assert.deepEqual(c({ historique: [h(80, [10, 9, 8], { reserve: 3 })] }).cibles, [11, 11, 10]);
+});
+test('1-2 en réserve : 1 rep de plus par série ; monte quand la première est en haut et les autres à 1 rep près', () => {
+  assert.deepEqual(d([8, 8, 8, 8], 1).cibles, [9, 9, 9, 9]); assert.equal(d([8, 8, 8, 8], 1).charge, 100); assert.equal(d([10, 9, 9, 9], 1).charge, 102.5); assert.equal(d([10, 9, 9, 8], 1).charge, 100); assert.equal(d([9, 9, 9, 9], 1).charge, 100);
+});
+test('0 en réserve : 1 rep de plus au total', () => { assert.deepEqual(d([8, 8, 8, 8], 0).cibles, [9, 8, 8, 8]); assert.equal(d([10, 9, 9, 9], 0).charge, 100); });
+test('sans réponse : 1 rep de plus par série, monte seulement tout en haut', () => { assert.deepEqual(d([8, 8, 8, 8]).cibles, [9, 9, 9, 9]); assert.equal(d([10, 9, 9, 9]).charge, 100); assert.deepEqual(d([10, 9, 9, 9]).cibles, [10, 10, 10, 10]); assert.equal(d([10, 10, 10, 10]).charge, 102.5); });
+test('jamais plus d’un palier, jamais d’objectif au-dessus de la fourchette', () => {
+  for (const w of [5, 8, 12, 20, 40, 100]) for (const reserve of [undefined, 0, 1, 3, 5]) for (const semaine of [1, 2, 3, 5, 9]) for (let a = 6; a < 16; a++) for (let b = Math.max(6, a - 3); b <= a; b++) for (const n of [2, 3]) {
+    const r = c({ n, semaine, historique: [h(w, [a, b, b], { reserve }), h(w, [a, b, b])] }); assert.ok(r.charge <= w + 2.5 + 1e-9); assert.ok(r.cibles.every(x => x <= ex.max && x >= ex.min)); assert.equal(r.cibles.length, n);
+  }
+});
+test('palier de plus de 10 % : toutes les séries en haut, avec au moins 1 rep en réserve', () => {
+  const p = (reps, reserve, plus = []) => c({ palier: 2, historique: [h(12, reps, { reserve }), ...plus] }), H = [12, 12, 12], haut = q => h(12, H, { reserve: q });
+  assert.equal(p([10, 10, 10], 5).charge, 12); assert.equal(p([12, 12, 11], 5).charge, 12); assert.equal(p(H, 0).charge, 12); assert.equal(p(H, 1).charge, 12, 'on retomberait à 6 reps'); assert.match(p(H, 1).raison, /palier est grand/); assert.equal(p(H, 5).charge, 14);
+  assert.equal(p(H, 1, [haut(1), haut(1)]).charge, 12); assert.equal(p(H, 1, [haut(1), haut(1), haut(1)]).charge, 14, 'jamais bloqué pour toujours'); assert.equal(p(H).charge, 12); assert.equal(p(H, undefined, [haut()]).charge, 14); assert.equal(p(H, 0, [haut(0), haut(0), haut(0)]).charge, 12);
+});
+test('semaines 1 à 3 : un palier par séance, avec 3 reps en réserve', () => { for (const semaine of [1, 2, 3]) {
+  const r = d([9, 9], 3, { semaine }); assert.equal(r.charge, 102.5); assert.match(r.raison, /Garde 3 reps en réserve/); for (const q of [0, 1]) { const z = d([10, 10], q, { semaine }); assert.equal(z.charge, 100); assert.match(z.raison, /garde 3 reps en réserve/); }
+} assert.deepEqual(d([8, 8], 3, { semaine: 2, n: 3 }).cibles, [9, 9, 9]); });
+test('après une hausse : une fois sous la fourchette, garde ; deux fois, palier précédent', () => {
+  const l = [h(102.5, [8, 7, 7, 7], { reserve: 0 }), h(102.5, [8, 8, 7, 7], { reserve: 0 }), h(100, [10, 9, 9, 9], { reserve: 1 })], r = x => conseiller({ nom: 'Hack squat', ex: E8, semaine: 6, historique: x });
+  assert.equal(r(l.slice(1)).charge, 102.5); const b = r(l); assert.equal(b.charge, 100); assert.equal(b.mot, 'Allège'); assert.match(b.raison, /reviens à 100 kg/); assert.deepEqual(b.cibles, [10, 9, 9, 9]);
+  const t = conseiller({ nom: 'Tractions assistées', ex: { series: 4, min: 6, max: 10, palier: 5 }, semaine: 6, poidsCorps: 75, historique: [h(20, [6, 5, 5, 5]), h(20, [6, 5, 5, 5]), h(25, [10, 10, 9, 9])] }); assert.equal(t.charge, 25);
+});
+test('douleur, semaine légère et pause passent avant', () => {
+  assert.equal(d([10, 10, 10, 10], 5, { gel: true }).charge, 100); assert.equal(d([10, 10, 10, 10], 5, { semaine: 7 }).charge, 90); const l = [h(100, [10, 10, 10, 10], { reserve: 5, d: '2026-03-01' })]; assert.ok(d([], 5, { historique: l, jour: '2026-03-15' }).charge < 100);
+});
+test('en attente d’un grand palier : ce n’est pas une stagnation', () => { for (const { nom, r } of tous) for (const e of r.etapes) for (const x of e.bilan.exercices) if (x.stagne && !estPoidsDuCorps(x.nom)) { const y = x.s.ex[x.i], m = applique(y.p, x.nom).max; assert.ok(y.q === 0 || y.s.some(z => z.r < m), nom + x.nom); } });
+test('vieilles séances sans prescription : le bilan marche quand même', () => {
+  const r = simuler(PROFILS['Progrès réguliers'], { semaines: 6 }), seances = r.seances.map(s => ({ ...s, ex: s.ex.map(({ p, q, ...x }) => x) })), e = r.etapes.at(-1), programme = Object.fromEntries(Object.entries(r.etat.prog).map(([id, x]) => [id, { exercices: x }]));
+  const b = analyser({ l0: e.l0, jour: decaler(e.l0, 6), seances, programme, planType: r.etat.plan, plan: () => ({ plan: r.etat.plan, ping: Array(7).fill(0) }), ping: () => 0, ressenti: () => null, pesees: r.pesees, repas: () => ({ kcal: 3000, repas: 4 }), kcal: 3000, alterne: 0, allegees: [], ajustements: [], semaine: () => 6, conseil: () => ({ mot: 'Garde' }) });
+  assert.ok(b.exercices.length > 20);
+});
+test('la nouvelle règle suit mieux un débutant, sans plus d’échecs ni de baisses pour fatigue et stagnation', () => {
+  // Tolérance : une demi-séance sur les 216 à 240 d'un cycle, l'écart du hasard entre deux tirages.
+  const m = (n, regle, depart) => mesurer(PROFILS[n], { regle, depart, graines: 30 }), B = 'Débutant qui progresse vite';
+  for (const g of [1, 101]) { const a = m(B, ancienne, g), n = m(B, undefined, g); assert.ok(n.hausses >= a.hausses && n.echecs < a.echecs && n.baisses < a.baisses && n.part >= 94, JSON.stringify([a, n])); for (const x of ['Fatigue', 'Stagnation']) { const a = m(x, ancienne, g), n = m(x, undefined, g); assert.ok(n.echecs <= a.echecs + .5 && n.baisses <= a.baisses + .5, x + JSON.stringify([a, n])); } }
+});
 test('pause : 10 à 20 jours, environ 10 % ; au-delà, comme en semaine 1', () => {
   const a = j => c({ jour: decaler('2026-03-01', j), historique: [h(40, [10, 10, 10], { d: '2026-03-01' })] });
   assert.deepEqual([7, 9].map(j => a(j).charge), [40, 40]); assert.deepEqual([10, 20].map(j => a(j).charge), [35, 35]); assert.equal(a(21).charge, 32.5); assert.match(a(30).raison, /30 jours/); assert.equal(a(30).mot, 'Allège');
@@ -58,7 +96,7 @@ test('données d’exemple : 2 870 mangées pour 3 150, donc pas de hausse', () 
 test('sans réponse « 5 ou plus », ces trois exercices restent à « Garde »', () => {
   for (const [id, nom, w, reps] of [['u1', 'Rowing appui poitrine', 45, [9, 9, 8]], ['l', 'Soulevé de terre roumain haltères', 44, [10, 9, 9]], ['l', 'Leg extension', 40, [14, 14, 13]]]) {
     const ex = SEANCES[id].exercices.find(x => x.nom === nom), f = reserve => conseiller({ nom, ex, semaine: 10, historique: [h(w, reps, { reserve })] });
-    for (const r of [undefined, 0, 1, 3]) { assert.equal(f(r).mot, 'Garde', nom); assert.equal(f(r).charge, w); } const m = f(5); assert.equal(m.mot, 'Monte'); assert.match(phrase(m), /^Monte : il te restait 5 reps ou plus, donc /);
+    for (const r of nom.startsWith('Soulevé') ? [undefined, 0] : [undefined, 0, 1]) { assert.equal(f(r).mot, 'Garde', nom); assert.equal(f(r).charge, w); } const m = f(5); assert.equal(m.mot, 'Monte'); assert.match(phrase(m), /^Monte : il te restait 5 reps ou plus, donc /);
   }
 });
 test('« par haltère » partout, sauf avec un seul haltère', () => {

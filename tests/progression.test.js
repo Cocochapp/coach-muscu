@@ -56,14 +56,14 @@ test('semaine 7 : -10 %, ou charge gardée si le palier est trop grand', () => {
 test('la semaine légère ne sert pas de référence ensuite', () => assert.equal(c({ semaine: 8, historique: [h(35, [8, 8], 7), h(40, [12, 12, 12])] }).charge, 42.5));
 test('assisté : la logique est inversée', () => {
   const a = o => c({ nom: 'Tractions assistées', ex: { series: 4, min: 6, max: 10, palier: 5 }, poidsCorps: 70, ...o });
-  assert.equal(a({ historique: [h(30, [10, 10, 10, 10])] }).charge, 25);
+  const haut = h(30, [10, 10, 10, 10]); assert.equal(a({ historique: [haut] }).charge, 30, 'palier de 12 % : une séance pour confirmer'); assert.equal(a({ historique: [haut, haut] }).charge, 25); assert.equal(a({ historique: [h(20, [10, 10, 10, 10])] }).charge, 15);
   assert.equal(a({ historique: [h(30, [6, 5, 5, 5]), h(30, [6, 5, 5, 5])] }).charge, 35);
   assert.equal(a({ historique: [h(3, [10, 10])] }).charge, 0);
   assert.match(a({ historique: [h(0, [10, 10])] }).raison, /plus besoin/);
   assert.equal(a({ semaine: 7, historique: [h(30, [8, 8])] }).charge, 35);
   assert.equal(a({ historique: [h(30, [7, 7]), h(30, [7, 7]), h(30, [7, 7])] }).charge, 35);
 });
-test('poids du corps : aucune charge', () => { const r = c({ nom: 'Relevé de genoux suspendu', historique: [h(0, [10, 9, 9])] }); assert.equal(r.charge, null); assert.equal(r.reps, 10); });
+test('poids du corps : aucune charge', () => { const r = c({ nom: 'Relevé de genoux suspendu', historique: [h(0, [10, 9, 9])] }); assert.equal(r.charge, null); assert.deepEqual(r.cibles, [11, 10, 10]); });
 test('première fois : pas de charge inventée', () => { const r = c({}); assert.equal(r.charge, null); assert.equal(r.reps, 8); });
 test('paliers par défaut', () => {
   const p = SEANCES.p1.exercices[0];

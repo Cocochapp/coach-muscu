@@ -171,7 +171,7 @@ const fin = await avantMiseAJour().catch(e => { console.warn('Copie impossible',
 if (await copierAvant().catch(e => console.warn('Copie impossible', e))) history.replaceState(null, '', location.pathname); // les adresses de l'ancienne version n'ont plus le même sens
 for (const k of cles('s-')) if (R[k].cours) await E.nettoyer(k);
 const maj = await fin?.(); demarre = true; rendre();
-if (maj) annoncer(maj.ok ? `Mise à jour faite. Tes ${contenu(maj.compte)} sont là.` : 'Un écart a été trouvé après la mise à jour. Tes données ont été remises comme avant.');
+if (maj) annoncer(maj.ok ? `Mise à jour faite. Tes ${contenu(maj.compte)} sont là.${maj.compte.seances ? ' Tes prochaines charges ont été recalculées.' : ''}` : 'Un écart a été trouvé après la mise à jour. Tes données ont été remises comme avant.');
 Me.verifier().then(Me.peindre);
 if (!APERCU) installerHorsLigne(async q => {
   if (q === 'maj') return annoncer('Une nouvelle version est prête.', '<button data-a="maj">Installer</button>');

@@ -91,7 +91,7 @@ export async function ecrireProtege(nouveaux, nom) {
  * Premier démarrage d'une nouvelle version : copie avant le moindre changement. À la fin du démarrage, suite() relit la base et compare.
  * Change VERSION_DONNEES à chaque mise à jour importante.
  */
-export const VERSION_DONNEES = 'coach-automatique';
+export const VERSION_DONNEES = 'progression-2';
 export async function avantMiseAJour() {
   if (meta().version === VERSION_DONNEES) return null;
   if (!Object.keys(R).some(k => k !== 'meta')) return async () => { await poserMeta({ version: VERSION_DONNEES }); return null; };

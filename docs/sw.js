@@ -1,5 +1,5 @@
 // Généré par outils/construire.mjs : ne pas modifier docs/sw.js à la main.
-const VERSION = 'c746768583';
+const VERSION = '7aaca0b3e4';
 const FICHIERS = [
   "./",
   "ancienne/css/app.css",
@@ -87,11 +87,15 @@ const FICHIERS = [
   "polices/archivo.woff2",
   "precedente/css/coach.css",
   "precedente/index.html",
+  "precedente/js/ajustements.js",
   "precedente/js/appareil.js",
   "precedente/js/coach/accueil.js",
   "precedente/js/coach/app.js",
   "precedente/js/coach/base.js",
+  "precedente/js/coach/bilan.js",
   "precedente/js/coach/chrono.js",
+  "precedente/js/coach/corps.js",
+  "precedente/js/coach/echauffement.js",
   "precedente/js/coach/encours.js",
   "precedente/js/coach/fiches.js",
   "precedente/js/coach/medias.js",
@@ -106,19 +110,26 @@ const FICHIERS = [
   "precedente/js/data/plats.js",
   "precedente/js/data/programme.js",
   "precedente/js/data/recettes.js",
+  "precedente/js/data/regles.js",
   "precedente/js/data/technique.js",
   "precedente/js/data/videos.js",
   "precedente/js/dessin.js",
+  "precedente/js/logique/bilan.js",
   "precedente/js/logique/calories.js",
+  "precedente/js/logique/coach.js",
+  "precedente/js/logique/conseil.js",
   "precedente/js/logique/dates.js",
+  "precedente/js/logique/echauffement.js",
   "precedente/js/logique/minuteur.js",
   "precedente/js/logique/nombres.js",
+  "precedente/js/logique/photosCorps.js",
   "precedente/js/logique/programme.js",
   "precedente/js/logique/progression.js",
   "precedente/js/logique/sauvegarde.js",
   "precedente/js/logique/semaine.js",
   "precedente/js/logique/suivi.js",
   "precedente/js/modele.js",
+  "precedente/js/photosCorps.js",
   "precedente/js/stockage.js"
 ];
 const CACHE = 'coach-app-' + VERSION;

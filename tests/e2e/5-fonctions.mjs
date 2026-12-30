@@ -12,7 +12,7 @@ const F = [
   ['Prochain repas', 'Aujourd’hui', ['.suite'], vu('.repas')],
   ['Séance précédente, objectif du jour et raison', 'Série', [S], dit('.info', 'Aujourd’hui', 'vise')],
   ['Charge avec + et −', 'Série', [S, '[data-pas="w,1"]'], dit('.valeur .w', '35')],
-  ['Reps avec + et −', 'Série', [S, '[data-pas="r,1"]'], dit('.valeur .r', '10')],
+  ['Reps avec + et −', 'Série', [S, '[data-pas="r,1"]'], dit('.valeur .r', '11')],
   ['Charge ou reps au clavier', 'Série', [S, '.valeur[data-c=w]'], vu('.tape')],
   ['Valider une série, lancer le repos', 'Série', [S, '.bas .fort'], async t => { await t.page.waitForSelector('#chrono:not([hidden])'); return true; }],
   ['+30 s', 'Chrono', [S, '.bas .fort', '.dessous [data-a=plus30]'], async t => { const m = (await t.base()).meta.minuteur; return m.fin - m.debut === 180e3; }],

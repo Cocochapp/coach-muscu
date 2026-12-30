@@ -67,6 +67,7 @@ export function ajouterAide(aide, palier, poidsCorps, part = CHARGE.BAISSE, max 
 const maxi = s => Math.max(...s.map(y => y.w || 0));
 /** Reps totales sur les n premières séries : une séance de 2 séries se compare à une séance de 4. */
 const reps = (s, n) => s.slice(0, n).reduce((a, y) => a + y.r, 0);
+const RESERVE_DEBUT = 3;
 const MOTS = { plus: 'Monte', moins: 'Allège', egal: 'Garde', debut: '' };
 
 /**
@@ -84,7 +85,9 @@ export function conseiller({ nom, ex, historique, semaine, palier, poidsCorps, n
   const normales = historique.filter(h => h.semaine !== 7), ref = normales[0] || historique[0], derniere = ref.series, kg = maxi(derniere), pire = Math.min(...derniere.map(y => y.r));
   const rep = (charge, cibles, sens, raison, mot = MOTS[sens]) => ({ derniere, le: ref.d ?? null, charge: pdc ? null : charge, reps: cibles[0], cibles, sens, mot, raison });
   /** Mêmes reps que la dernière fois, dans la fourchette, avec une rep de plus sur la première série la plus faible. */
-  const viser = (plus = 1) => { const c = Array.from({ length: n }, (_, j) => Math.min(max, Math.max(min, derniere[j]?.r ?? pire))); if (plus) { const m = Math.min(...c), j = c.indexOf(m); if (m < max) c[j]++; } return c; };
+  const viser = (plus = 1, l = derniere) => { const bas = Math.min(...l.map(y => y.r)), c = Array.from({ length: n }, (_, j) => Math.min(max, Math.max(min, l[j]?.r ?? bas))); if (plus) { const m = Math.min(...c), j = c.indexOf(m); if (m < max) c[j]++; } return c; };
+  /** Chaque série gagne plus(j) reps, sans dépasser le haut de la fourchette. */
+  const viserPartout = plus => viser(0).map((x, j) => Math.min(max, x + plus(j)));
   const alleger = (part, limite) => as ? ajouterAide(kg, pas, poidsCorps, part, limite) : baisser(kg, pas, part, limite);
   const monter = () => as ? net(Math.max(0, kg - pas)) : net(kg + pas), palierTexte = as ? `${fr(Math.min(pas, kg))} kg d’aide en moins` : `${fr(pas)} kg de plus${parHaltere(nom) ? ' par haltère' : ''}`;
 
@@ -107,36 +110,45 @@ export function conseiller({ nom, ex, historique, semaine, palier, poidsCorps, n
   const enHaut = h => Math.min(...h.series.map(y => y.r)) >= max, sous = h => Math.min(...h.series.map(y => y.r)) < min, r = ref.reserve;
   if (pdc) {
     if (gel) return rep(null, viser(0), 'egal', 'Zone sensible cette semaine, mêmes reps, sans forcer.');
-    return pire >= max ? rep(null, viser(0), 'egal', 'Haut de la fourchette atteint, ralentis la descente pour durcir.') : rep(null, viser(), 'egal', 'Vise une rep de plus.');
+    return pire >= max ? rep(null, viser(0), 'egal', 'Haut de la fourchette atteint, ralentis la descente pour durcir.') : r === 0 ? rep(null, viser(), 'egal', 'Il ne t’en restait aucune, vise une seule rep de plus au total.') : r >= 3 ? rep(null, viserPartout(() => 2), 'egal', 'Il te restait 3 reps ou plus, vise 1 à 2 reps de plus par série.') : rep(null, viserPartout(() => 1), 'egal', 'Vise 1 rep de plus sur chaque série.');
   }
-  // 3. Sous la fourchette : une fois ne change rien, deux fois de suite allègent.
+  // 3. Sous la fourchette : une fois ne change rien. Deux fois de suite après une hausse : retour à la charge d'avant. Sinon, 10 % de moins.
   if (sous(ref)) {
     if (!(normales.length >= CHARGE.SEANCES_SOUS && normales.slice(0, CHARGE.SEANCES_SOUS).every(sous))) return rep(kg, viser(0), 'egal', `Une séance sous ${min} reps, ça arrive. Même charge, vise ${min} reps.`);
+    const prec = normales.slice(0, CHARGE.SEANCES_SOUS).every(h => maxi(h.series) === kg) && normales[CHARGE.SEANCES_SOUS], p = prec ? maxi(prec.series) : null;
+    if (prec && (as ? p > kg && (!poidsCorps || (p - kg) / (poidsCorps - kg) <= CHARGE.BAISSE_MAX + EPS) : p < kg && p > 0 && (kg - p) / kg <= CHARGE.BAISSE_MAX + EPS)) return rep(p, viser(0, prec.series), 'moins', `Deux séances de suite sous ${min} reps, reviens à ${fr(p)} ${unite(nom)} pour retrouver des reps propres.`);
     const b = alleger(), c = !b.garde ? b.charge : as ? net(kg + pas) : kg - pas > EPS ? net(kg - pas) : kg;
     return c === kg ? rep(kg, egales(min), 'egal', `Deux séances sous ${min} reps, mais c’est déjà le plus petit palier, garde la charge.`) : rep(c, egales(min), 'moins', `Deux séances de suite sous ${min} reps, ${as ? 'ajoute un peu d’aide' : 'allège'} pour retrouver des reps propres.`);
   }
   if (gel) return rep(kg, viser(0), 'egal', 'Zone sensible cette semaine, même charge, sans forcer.');
-  // 4. En haut de la fourchette.
-  if (enHaut(ref)) {
-    if (as && kg <= 0) return rep(0, viser(0), 'egal', 'Tu n’as plus besoin d’aide, passe à la version sans assistance.');
-    const deja = normales[1] && enHaut(normales[1]) && maxi(normales[1].series) === kg;
-    if (r === 0 && !deja) return rep(kg, viser(0), 'egal', `${max} reps partout, mais il ne t’en restait aucune, consolide une séance de plus.`);
-    const large = pire >= max + CHARGE.DEPASSE;
-    return rep(monter(), egales(min), 'plus', large ? `Tu dépasses largement ${max} reps, donc ${palierTexte}.` : `Toutes tes séries à ${max} reps, donc ${palierTexte}.`);
+  const haut = enHaut(ref), debut = semaine <= CHARGE.DEBUT;
+  if (haut && as && kg <= 0) return rep(0, viser(0), 'egal', 'Tu n’as plus besoin d’aide, passe à la version sans assistance.');
+  // 4. Premières semaines : l'effort reste loin de l'échec.
+  if (debut && r < RESERVE_DEBUT) return rep(kg, viser(0), 'egal', 'Jusqu’à la semaine 3, garde 3 reps en réserve, donc même charge et mêmes reps.');
+  // 5. Monter d'un palier, jamais plus. Un grand palier demande toutes les séries en haut, avec au moins 1 rep en réserve ; sans réponse, deux séances de suite.
+  const soulevee = as ? poidsCorps > kg ? poidsCorps - kg : null : kg, grand = soulevee != null && pas / soulevee > CHARGE.PALIER_GRAND + EPS, large = pire >= max + CHARGE.DEPASSE;
+  const milieu = Math.ceil((min + max) / 2);
+  // Reps à attendre après la hausse : celles faites, plus la réserve, moins ce que coûte le palier. Trop peu, on attend. Quelques séances de suite tout en haut suffisent quand même, pour ne jamais rester bloqué.
+  const prevues = soulevee ? pire + (r ?? 1) - pas / soulevee * (30 + pire) : max, tenu = k => normales.length >= k && normales.slice(0, k).every(h => enHaut(h) && maxi(h.series) === kg), prudent = tenu(r == null ? 2 : CHARGE.SEANCES_HAUT) || prevues >= min - CHARGE.MARGE - EPS;
+  const pret = prudent && (grand ? haut && (r >= 1 || r == null && (tenu(2) || large)) : r === 5 || (r === 3 ? pire >= milieu : r === 1 ? derniere[0].r >= max && pire >= max - 1 : r == null && haut));
+  if (pret) {
+    const motif = large ? `Tu dépasses largement ${max} reps` : r === 5 ? 'Il te restait 5 reps ou plus' : haut ? `Toutes tes séries à ${max} reps` : r === 3 ? `Il te restait 3 à 4 reps, avec au moins ${milieu} reps partout` : `Première série à ${max} reps et les autres juste derrière`;
+    return rep(monter(), egales(min), 'plus', `${motif}, donc ${palierTexte}.${debut ? ' Garde 3 reps en réserve.' : ''}`);
   }
-  // 5. Beaucoup trop facile.
-  if (r === 5 && !(as && kg <= 0)) return rep(monter(), egales(min), 'plus', `Il te restait 5 reps ou plus, donc ${palierTexte}.`);
-  // 6. Trois séances sans progrès. Ne compte pas si tu gardais encore 3 reps ou plus : il faut d'abord pousser un peu plus.
+  if (haut) return rep(kg, viser(0), 'egal', r === 0 ? `${max} reps partout, mais il ne t’en restait aucune, garde la charge jusqu’à finir avec 1 rep en réserve.` : `${max} reps partout, mais le palier est grand pour cette charge, confirme encore une séance.`);
+  // 6. Il t'en restait 3 ou plus : 1 à 2 reps de plus par série.
+  if (r >= 3) return rep(kg, viserPartout(j => debut && r === 3 || derniere[j]?.r >= milieu ? 1 : 2), 'egal', r === 5 ? 'Il te restait 5 reps ou plus, mais le palier est grand pour cette charge, vise d’abord 1 à 2 reps de plus par série.' : `Il te restait 3 à 4 reps, vise ${debut ? '1 rep' : '1 à 2 reps'} de plus par série.`);
+  // 7. Trois séances sans progrès.
   const l = normales.slice(0, CHARGE.SEANCES_BLOQUEES);
   if (l.length === CHARGE.SEANCES_BLOQUEES && l.every(h => h.semaine >= CHARGE.SEMAINE_COMPTE && maxi(h.series) === kg)) {
     const k = Math.min(...l.map(h => h.series.length)), m = l.map(h => reps(h.series, k));
     if (m.every((x, j) => !j || m[j - 1] <= x)) {
-      if (r >= 3) return rep(kg, viser(), 'egal', 'Il te restait 3 reps ou plus, même charge, va chercher une rep de plus.');
       const b = alleger();
-      return rep(b.charge, egales(min), b.garde ? 'egal' : 'moins', b.garde ? `3 séances sans progrès. Baisser d’un palier serait trop : garde la charge et repars à ${min} reps.` : `3 séances sans progrès, ${as ? 'ajoute un peu d’aide' : 'allège d’environ 10 %'} et repars.`);
+      return rep(b.charge, egales(min), b.garde ? 'egal' : 'moins', b.garde ? `3 séances sans progrès. Baisser d’un palier serait trop, garde la charge et repars à ${min} reps.` : `3 séances sans progrès, ${as ? 'ajoute un peu d’aide' : 'allège d’environ 10 %'} et repars.`);
     }
   }
-  return rep(kg, viser(), 'egal', 'Même charge, vise une rep de plus.');
+  // 8. Sinon, des reps : une par série, ou une seule en tout s'il ne t'en restait aucune.
+  return r === 0 ? rep(kg, viser(), 'egal', 'Il ne t’en restait aucune, vise une seule rep de plus au total.') : rep(kg, viserPartout(() => 1), 'egal', `${r === 1 ? 'Il te restait 1 à 2 reps' : 'Même charge'}, vise 1 rep de plus sur chaque série.`);
 }
 
 /**

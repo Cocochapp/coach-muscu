@@ -5,20 +5,23 @@ import { SEANCES_V1 } from './data/ancien.js';
 import { applique, relireProgramme } from './logique/programme.js';
 import { iso, decaler, lundi, jourSemaine } from './logique/dates.js';
 import * as P from './logique/progression.js';
+import { conseilPour } from './logique/conseil.js';
+import { alterner } from './logique/coach.js';
 import { faites, totalSeries } from './logique/suivi.js';
 import { OBJECTIF_BASE, journee, platsDuJour } from './logique/calories.js';
 
-const DEFAUT = { plan: ['p1', 'u1', 'l', '', 'p2', 'u2', ''], ping: [0, 0, 0, 0, 0, 0, 0], kcal: OBJECTIF_BASE, start: '', fav: [], pal: {} };
+const DEFAUT = { plan: ['p1', 'u1', 'l', '', 'p2', 'u2', ''], ping: [0, 0, 0, 0, 0, 0, 0], kcal: OBJECTIF_BASE, start: '', fav: [], pal: {}, alterne: 0, allegees: [] };
 export const reglages = () => ({ ...DEFAUT, ...lireCle('cfg') });
 export const regler = v => poser('cfg', { ...lireCle('cfg'), ...v });
 
-export const semaineDe = jour => lireCle('p-' + lundi(jour)) || reglages();
+/** Semaine datée, sinon la semaine type. Version à 4 séances : Push 2 et Pull 2 alternent. */
+export const semaineDe = jour => { const l = lundi(jour), p = lireCle('p-' + l); if (p) return p; const r = reglages(); return r.alterne ? { ...r, plan: alterner(r.plan, l) } : r; };
 export const jourPlan = jour => { const s = semaineDe(jour), i = jourSemaine(jour); return { seance: s.plan[i], ping: s.ping[i] }; };
 
 export const seances = () => cles('s-').map(k => ({ cle: k, ...R[k] })).filter(s => totalSeries(s) > 0);
 export const pesees = () => cles('w-').map(k => ({ d: k.slice(2), v: R[k].v }));
 export const poidsCorps = () => pesees().at(-1)?.v ?? null;
-export const semaineActuelle = (jour = iso()) => P.semaineProgramme(reglages().start, jour);
+export const semaineActuelle = (jour = iso()) => { const r = reglages(); return P.semaineSuivie({ debut: r.start, dates: cles('s-').filter(k => totalSeries(R[k]) > 0).map(k => k.slice(2, 12)), allegees: r.allegees, jour }); };
 
 /** La séance à ouvrir : celle en cours, celle déjà faite aujourd'hui, sinon la prochaine du programme. */
 export function seanceDuJour() {
@@ -52,13 +55,12 @@ export const nbPrevues = (s, i) => P.nbSeries(prescrit(s, i).series, s.wk);
 export const complet = (s, i) => faites(s.ex[i]).length >= nbPrevues(s, i);
 export const palier = (nom, ex) => reglages().pal[nom] || P.palierDefaut(nom, ex);
 
-export function conseil(cle, s, i) {
-  const ex = prescrit(s, i), nom = s.ex[i].n;
-  const historique = seances().filter(x => x.cle !== cle && x.d <= s.d).reverse()
-    .flatMap(x => x.ex.filter(z => z.n === nom && faites(z).length).map(z => ({ semaine: x.wk, series: faites(z) })));
-  return P.conseiller({ nom, ex, historique, semaine: s.wk, palier: palier(nom, ex), poidsCorps: poidsCorps() });
-}
+export const ressenti = l => lireCle('b-' + l);
+/** jour : le jour où l'exercice sera fait, si ce n'est pas celui de la séance s. */
+export const conseil = (cle, s, i, jour = s.d) => conseilPour({ seances: seances(), paliers: reglages().pal, poidsCorps: poidsCorps(), ressenti }, s, i, cle, jour);
 
+/** Ce qui est noté comme mangé un jour : { kcal, repas }. */
+export const mangeLe = jour => { const e = lireCle('f-' + jour)?.e || {}, n = [0, 1, 2, 3].filter(i => e[i]); return { kcal: n.length ? n.reduce((t, i) => t + jourRepas(jour).repas[i].total.kcal, 0) : 0, repas: n.length }; };
 export const jourRepas = jour => journee(platsDuJour(jour, lireCle('f-' + jour)?.p), reglages().kcal);
 
 /** Sauvegarde à faire si la dernière (ou la première donnée) a plus de 7 jours. */

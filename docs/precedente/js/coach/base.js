@@ -5,7 +5,8 @@ import { muscles } from '../logique/programme.js';
 import { fr } from '../logique/nombres.js';
 import { corps } from '../dessin.js';
 
-export const RACINE = new URL('../../../', import.meta.url).href;
+/** L'aperçu est servi depuis un sous-dossier, mais partage les images et les vidéos. */
+export const RACINE = globalThis.COACH_RACINE || new URL('../../', import.meta.url).href;
 export const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const SOUPLE = 'cubic-bezier(.25,.9,.3,1)';
@@ -13,8 +14,8 @@ export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 export const lien = (v, a) => `#${v}/${encodeURIComponent(a)}`;
 export const gros = v => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, ' ');
 export const kilos = v => fr(v);
-/** Espaces insécables : un « ? » ou une unité ne passe jamais seul à la ligne. */
-export const typo = h => h.replace(/ ([?!:;»%])(?=[\s<"&]|$)/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (kg|g|ml|min|reps|kcal|s|séries?|sur \d+)(?=[\s<.,)&]|$)/g, '$1\u00a0$2');
+/** « 26 déc. » en fin de phrase ne prend pas un deuxième point. Espaces insécables : un « ? » ou une unité ne passe jamais seul à la ligne. */
+export const typo = h => h.replace(/(\p{L}\.)\.(?!\.)/gu, '$1').replace(/ ([?!:;»%])(?=[\s<"&]|$)/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/(\d) (kg|g|ml|min|reps|kcal|s|séries?|sur \d+)(?=[\s<.,)&]|$)/g, '$1\u00a0$2');
 export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 export const dire = t => { $('#dit').textContent = ''; $('#dit').textContent = t; };
 export const COULEURS = { p: '#ff9a2e', u: '#5b8cff', l: '#d8ec4a' }, REPOS = '#f4f3ef';
@@ -87,6 +88,8 @@ export const tete = (titre, sous = '', c = '') => `<header class="tete ${c}"><bu
 /** Une ligne de menu : un nom, une valeur, et on y va. */
 export const rang = (href, titre, valeur = '', sous = '') => `<li><a href="${href}"><span>${titre}${sous ? `<small>${sous}</small>` : ''}</span>${valeur ? `<b>${valeur}</b>` : ''}</a></li>`;
 export const puces = (l, actif, a, d) => `<div class="puces">${l.map(([k, n]) => `<button data-a="${a}" data-${d}="${k}" aria-pressed="${k === actif}">${n}</button>`).join('')}</div>`;
+/** Une flèche et un mot, jamais la flèche seule. sens : 1 monte, 0 pareil, -1 baisse. */
+export const fleche = (sens, mot) => `<span class="fleche s${sens}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M10.5 4.5 16 10l-5.5 5.5"/></svg>${mot}</span>`;
 export const repos = s => s >= 120 ? `${String(s / 60).replace('.', ',')} min` : `${s} s`;
 export const simple = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
 export const mots = q => simple(q).split(/\s+/).filter(Boolean);

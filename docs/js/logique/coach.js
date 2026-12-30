@@ -5,7 +5,8 @@ import { ZONES, comparer, mangeRecent } from './bilan.js';
 import { ALIMENTS } from '../data/aliments.js';
 import { faites, meilleure, tendance, marge } from './suivi.js';
 import { ecart, decaler, lundi, estDate } from './dates.js';
-import { connu, muscles, musclesProgramme, prescription, propose, relire } from './programme.js';
+import { estPoidsDuCorps } from './progression.js';
+import { applique, connu, muscles, musclesProgramme, prescription, propose, relire } from './programme.js';
 import { fr, milliers } from './nombres.js';
 
 /* ---------- douleur ---------- */
@@ -78,7 +79,12 @@ export function suivre(ctx, id, nom) {
   const c = comparer(nom, ici.series, prec.series), voulu = c < 0 && ctx.conseil(ici.s, ici.i).mot === 'Allège';
   o.etat = voulu ? 'voulu' : c > 0 ? 'progres' : c < 0 ? 'recul' : 'egal';
   // sans compte depuis ton meilleur niveau. La baisse de 10 % passe d'abord : pas d'autre réglage la même semaine.
-  o.stagne = o.sans >= P.STAGNE && !voulu; o.bloque = o.sans >= P.BLOQUE && !voulu;
+  // Tout en haut de la fourchette avec de la réserve : l'exercice attend un grand palier, il ne stagne pas.
+  const x = ici.s.ex[ici.i], haut = (x.p ? applique(x.p, nom) : prescription(nom))?.max ?? Infinity; // les vieilles séances n'ont pas gardé leur prescription
+  const attend = !estPoidsDuCorps(nom) && x.q !== 0 && ici.series.every(y => y.r >= haut);
+  // Deux semaines de progrès de suite, par exemple après un allègement : il remonte, il ne stagne pas non plus.
+  const remonte = c > 0 && l.length > 2 && comparer(nom, prec.series, l.at(-3).series) > 0;
+  o.stagne = o.sans >= P.STAGNE && !voulu && !attend && !remonte; o.bloque = o.sans >= P.BLOQUE && !voulu && !attend && !remonte;
   o.baisse = baisse(nom, ici, prec, ctx); const semaineAvant = l.at(-2)?.l === decaler(ctx.l0, -7) ? l.at(-2) : null;
   o.baisseAvant = !!semaineAvant && baisse(nom, semaineAvant, l.at(-3), ctx);
   return o;

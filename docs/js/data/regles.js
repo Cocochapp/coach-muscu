@@ -7,6 +7,10 @@ export const CHARGE = {
   SEANCES_BLOQUEES: 3,    // séances sans progrès avant de baisser de 10 %
   SEANCES_SOUS: 2,        // séances de suite sous la fourchette avant d'alléger
   DEPASSE: 3,             // reps au-dessus du haut de la fourchette, sur toutes les séries : « nettement »
+  DEBUT: 3,               // semaines 1 à 3 : on garde 3 reps en réserve ; si tu en gardes moins, rien n'augmente
+  PALIER_GRAND: .10,      // un palier qui dépasse 10 % de la charge attend que toutes les séries soient en haut de la fourchette
+  SEANCES_HAUT: 4,        // sauf après ce nombre de séances de suite avec toutes les séries en haut (2 sans réponse)
+  MARGE: .5,              // une hausse attend si elle ferait sans doute tomber de plus d'une demi-rep sous la fourchette
   PAUSE_COURTE: 10,       // jours sans faire l'exercice : 10 % de moins
   PAUSE_LONGUE: 20,       // au-delà : on reprend comme en semaine 1, avec 20 % de moins
   SEMAINE_COMPTE: 3,      // avant cette semaine, l'effort est volontairement bas : pas de « stagnation »
