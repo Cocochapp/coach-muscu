@@ -6,7 +6,9 @@ const termes = fs.readFileSync('.prive-termes.txt', 'utf8').split(/\r?\n/).filte
 const fichiers = git('ls-files', '-co', '--exclude-standard').split('\n').filter(Boolean); let n = 0;
 for (const interdit of ['coach-muscu-base.html', '.prive-termes.txt']) if (fichiers.includes(interdit)) { n++; console.log(`INTERDIT ${interdit}`); }
 const chercher = (ou, txt) => { for (const [nom, re] of termes) for (const m of txt.matchAll(re)) { n++; console.log(`TROUVÉ ${nom} | ${ou} | …${txt.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ')}…`); } };
-for (const f of fichiers) chercher(f, f + '\n' + fs.readFileSync(f, /\.(png|woff2|mp4|jpg)$/.test(f) ? 'latin1' : 'utf8'));
+// Images et vidéos : seulement les textes lisibles (6 caractères ou plus), car les octets compressés forment des mots au hasard.
+const textes = f => (fs.readFileSync(f, 'latin1').match(/[\x20-\x7e\xa0-\xff]*[\x20-\x7e]{6,}[\x20-\x7e\xa0-\xff]*/g) || []).join('\n');
+for (const f of fichiers) chercher(f, f + '\n' + (/\.(png|woff2|mp4|jpg)$/.test(f) ? textes(f) : fs.readFileSync(f, 'utf8')));
 let commits = 0; try { commits = +git('rev-list', '--all', '--count'); } catch { /* aucun commit */ }
 if (commits) { chercher('historique', git('log', '--all', '-p', '--no-color', '--format=%an %ae %cn %ce %B').replace(/^@@ -[\d,]+ \+[\d,]+ @@/gm, '@@')); if (git('log', '--all', '--name-only', '--format=').includes('coach-muscu-base.html')) { n++; console.log('INTERDIT ancienne version dans l’historique'); } console.log('Auteurs :', [...new Set(git('log', '--all', '--format=%an <%ae> / %cn <%ce>').trim().split('\n'))].join(' ; ')); }
 console.log(`${fichiers.length} fichiers et ${commits} commits contrôlés, ${termes.length} termes : ${termes.map(t => t[0]).join(', ')}. ${n ? n + ' PROBLÈME(S)' : 'Rien trouvé.'}`);
